@@ -7,11 +7,19 @@ export interface MapStyle {
   maxZoom: number
 }
 
+const CARTO_API_KEY = import.meta.env.VITE_CARTO_API_KEY ?? ''
+
+// CARTO stamps an "API KEY REQUIRED" watermark on every keyless basemap tile.
+// Free key (5M tiles/month): https://carto.com/basemaps/apikey
+function carto(url: string): string {
+  return CARTO_API_KEY ? `${url}?key=${CARTO_API_KEY}` : url
+}
+
 export const MAP_STYLES: MapStyle[] = [
   {
     id: 'minimal',
     label: 'Minimal',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    url: carto('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'),
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
     subdomains: 'abcd',
     maxZoom: 20,
@@ -26,7 +34,7 @@ export const MAP_STYLES: MapStyle[] = [
   {
     id: 'dark',
     label: 'Gelap',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    url: carto('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'),
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
     subdomains: 'abcd',
     maxZoom: 20,
