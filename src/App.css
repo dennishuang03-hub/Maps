@@ -77,6 +77,7 @@ select {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   font-size: 13px;
+  color: var(--text);
   background: var(--surface)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236b7280'/%3E%3C/svg%3E")
     no-repeat right 12px center;
@@ -270,6 +271,10 @@ select:focus-visible {
 
 .result-dot--tc {
   background: var(--tc);
+}
+
+.result-dot--mitra {
+  background: var(--mitra);
 }
 
 .result-item__body {
@@ -780,6 +785,10 @@ select:focus-visible {
   background: var(--tc);
 }
 
+.nearest-card__badge--mitra {
+  background: var(--mitra);
+}
+
 .nearest-card__distance {
   font-size: 12.5px;
   font-weight: 800;
@@ -976,40 +985,75 @@ select:focus-visible {
   }
 }
 
+/* Grade the basemap towards Google's palette: clear blue water and fresh greens
+   when zoomed out, near-neutral buildings at street level. */
+.map-tiles--streets {
+  filter: hue-rotate(10deg) saturate(1.6);
+}
+
+.is-close-up .map-tiles--streets {
+  filter: saturate(0.72);
+}
+
 /* Map pins */
 .dp-pin {
   display: block;
-  width: 22px;
-  height: 22px;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  border: 2px solid #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-  transition: transform 0.15s var(--ease);
+  width: 28px;
+  height: 38px;
+  overflow: visible;
+  filter: drop-shadow(0 2px 2px rgba(16, 24, 40, 0.32));
+  transform-origin: 50% 97%;
+  transition: transform 0.18s var(--ease);
+}
+
+.dp-pin__body {
+  fill: var(--pin);
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+
+.dp-pin__box {
+  fill: #fff;
+}
+
+.dp-pin__tape {
+  fill: var(--pin);
 }
 
 .leaflet-marker-icon:hover .dp-pin {
-  transform: rotate(-45deg) scale(1.12);
+  transform: scale(1.14);
 }
 
+/* "You are here": Google's blue dot */
 .dp-user-dot {
   display: block;
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  background: #2e6fe8;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #4285f4;
   border: 3px solid #fff;
-  box-shadow: 0 0 0 6px rgba(46, 111, 232, 0.25);
-  animation: user-pulse 2.4s ease-in-out infinite;
+  box-shadow: 0 1px 5px rgba(16, 24, 40, 0.4), 0 0 0 10px rgba(66, 133, 244, 0.2);
+}
+
+.dp-user-dot::before {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  z-index: -1;
+  border-radius: 50%;
+  background: rgba(66, 133, 244, 0.24);
+  animation: user-pulse 2.6s ease-out infinite;
 }
 
 @keyframes user-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 6px rgba(46, 111, 232, 0.25);
+  from {
+    transform: scale(0.45);
+    opacity: 1;
   }
-  50% {
-    box-shadow: 0 0 0 9px rgba(46, 111, 232, 0.12);
+  to {
+    transform: scale(1.25);
+    opacity: 0;
   }
 }
 
@@ -1083,34 +1127,24 @@ select:focus-visible {
   }
 }
 
-/* Searched-location "landmark" pin */
+/* Searched location: Google's red place pin */
 .dp-origin-pin {
   display: block;
-  width: 30px;
-  height: 38px;
-  position: relative;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+  width: 36px;
+  height: 49px;
+  overflow: visible;
+  filter: drop-shadow(0 3px 3px rgba(16, 24, 40, 0.35));
   animation: origin-pin-drop 0.35s var(--ease-spring);
 }
 
-.dp-origin-pin::before {
-  content: '';
-  position: absolute;
-  inset: 0 3px 10px 3px;
-  background: linear-gradient(135deg, var(--navy-solid), var(--navy-solid-2));
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  border: 3px solid #fff;
+.dp-origin-pin__body {
+  fill: #ea4335;
+  stroke: #b31412;
+  stroke-width: 1;
 }
 
-.dp-origin-pin__glyph {
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #fff;
-  font-size: 12px;
-  line-height: 1;
+.dp-origin-pin__dot {
+  fill: #b31412;
 }
 
 @keyframes origin-pin-drop {
@@ -1124,22 +1158,66 @@ select:focus-visible {
   }
 }
 
-.dp-cluster div {
-  background: linear-gradient(135deg, var(--jt-red), var(--jt-red-dark));
-  color: #fff;
-  font-weight: 800;
-  width: 38px;
-  height: 38px;
-  line-height: 38px;
+/* Clusters: the ring shows the Franchise / Agent split, the size the count */
+.dp-cluster__disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  text-align: center;
-  font-size: 13px;
-  box-shadow: 0 3px 10px rgba(200, 16, 46, 0.4), 0 0 0 4px rgba(255, 255, 255, 0.8);
-  transition: transform 0.15s var(--ease);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.22), 0 6px 16px rgba(16, 24, 40, 0.22);
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
 }
 
-.dp-cluster:hover div {
-  transform: scale(1.08);
+.dp-cluster__disc svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.dp-cluster__disc span {
+  position: relative;
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dp-cluster__segment {
+  fill: none;
+  stroke-width: 4.5;
+}
+
+.dp-cluster:hover .dp-cluster__disc {
+  transform: scale(1.09);
+  box-shadow: 0 2px 4px rgba(16, 24, 40, 0.24), 0 12px 26px rgba(16, 24, 40, 0.3);
+}
+
+.leaflet-marker-icon.dp-cluster:focus-visible {
+  outline: 3px solid #4285f4;
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+
+/* Area a cluster covers, shown on hover */
+.dp-coverage {
+  stroke: var(--connector);
+  stroke-opacity: 0.6;
+  fill: var(--connector);
+  fill-opacity: 0.08;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-user-dot::before,
+  .dp-origin-pin,
+  .dp-highlight-pin,
+  .dp-highlight-pin::before {
+    animation: none;
+  }
 }
 
 /* Popups */

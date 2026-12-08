@@ -6,6 +6,7 @@ const MODEL_BADGE_CLASS: Record<string, string> = {
   Franchise: 'nearest-card__badge--franchise',
   Agent: 'nearest-card__badge--agent',
   'TC Agent': 'nearest-card__badge--tc',
+  Mitra: 'nearest-card__badge--mitra',
 }
 
 const FUNGSI_ICON: Record<string, string> = {

@@ -5,6 +5,8 @@ export interface MapStyle {
   attribution: string
   subdomains?: string
   maxZoom: number
+  /** Extra class on the tile images, for colour grading in CSS. */
+  className?: string
 }
 
 const CARTO_API_KEY = import.meta.env.VITE_CARTO_API_KEY ?? ''
@@ -15,9 +17,20 @@ function carto(url: string): string {
   return CARTO_API_KEY ? `${url}?key=${CARTO_API_KEY}` : url
 }
 
+// The first entry is also the fallback for ids that no longer exist, so browsers
+// that remembered the old 'minimal' default move to the new one.
 export const MAP_STYLES: MapStyle[] = [
   {
-    id: 'minimal',
+    id: 'streets',
+    label: 'Jalan',
+    url: carto('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'),
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    subdomains: 'abcd',
+    maxZoom: 20,
+    className: 'map-tiles--streets',
+  },
+  {
+    id: 'light',
     label: 'Minimal',
     url: carto('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'),
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
@@ -48,7 +61,7 @@ export const MAP_STYLES: MapStyle[] = [
   },
 ]
 
-export const DEFAULT_LIGHT_STYLE = 'minimal'
+export const DEFAULT_LIGHT_STYLE = 'streets'
 export const DEFAULT_DARK_STYLE = 'dark'
 
 export function resolveMapStyle(id: string): MapStyle {

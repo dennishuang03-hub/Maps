@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { MAP_STYLES } from '../../lib/mapStyles'
 
 const STYLE_GLYPH: Record<string, string> = {
-  minimal: '▤',
-  standard: '🗺',
+  streets: '🗺',
+  light: '▤',
+  standard: '🌐',
   dark: '🌑',
   satellite: '🛰',
 }

@@ -21,10 +21,11 @@
   --franchise: #e11d3c;
   --agent: #1f3864;
   --tc: #e8a417;
+  --mitra: #0e8f6e;
   --gold: #d4a72c;
   --silver: #9aa3b2;
   --bronze: #c17a45;
-  --connector: #1f3864;
+  --connector: #4285f4;
   /* Always-dark navy: used behind white text (modal header, rank medals,
      origin pin) so it must NOT invert with the theme. */
   --navy-solid: #16233f;
@@ -66,7 +67,8 @@
   --franchise: #ff4560;
   --agent: #7ba3f0;
   --tc: #f0b73f;
-  --connector: #8fb0ef;
+  --mitra: #34c79a;
+  --connector: #8ab4f8;
   --navy-solid: #202b45;
   --navy-solid-2: #131b2c;
   --navy-solid-3: #3d5c94;

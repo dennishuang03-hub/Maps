@@ -13,7 +13,7 @@ export function Brand({ theme, onToggleTheme }: BrandProps) {
       <img className="brand-logo" src={logo} alt="J&amp;T Express" />
       <div className="brand-copy">
         <div className="brand-title">Drop Point Map</div>
-        <div className="brand-sub">Sumatera Utara &amp; Aceh · Data operasional</div>
+        <div className="brand-sub">Nasional · Data operasional</div>
       </div>
       <button
         type="button"

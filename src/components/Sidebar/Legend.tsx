@@ -13,6 +13,10 @@ export function Legend() {
         <span className="dot" style={{ background: 'var(--tc)' }} />
         TC Agent
       </div>
+      <div className="legend-row">
+        <span className="dot" style={{ background: 'var(--mitra)' }} />
+        Mitra
+      </div>
     </div>
   )
 }

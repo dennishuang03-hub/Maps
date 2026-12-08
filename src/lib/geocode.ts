@@ -39,8 +39,6 @@ interface NominatimItem {
 }
 
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
-// Rough bounding box around Sumatera Utara & Aceh, used only to bias (not restrict) results.
-const SUMBAGUT_VIEWBOX = '94.8,6.2,100.6,-0.7'
 
 // Friendly category labels for common Nominatim class/type pairs, so results
 // read more like a Google Maps-style place list ("Mal", "Restoran", ...)
@@ -123,8 +121,6 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
     limit: '6',
     countrycodes: 'id',
     'accept-language': 'id',
-    viewbox: SUMBAGUT_VIEWBOX,
-    bounded: '0',
   })
 
   const res = await fetch(`${NOMINATIM_URL}?${params.toString()}`, { signal })

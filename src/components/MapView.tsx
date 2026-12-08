@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { MapContainer, TileLayer, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet.markercluster'
+import { dropPoints } from '../data/dropPoints'
 import type { DropPoint } from '../types/dropPoint'
 import type { LatLng } from '../lib/geo'
 import type { MapStyle } from '../lib/mapStyles'
@@ -10,7 +11,7 @@ export interface MapController {
   focusPoint: (point: DropPoint) => void
   focusHighlighted: (point: DropPoint) => void
   fitPoints: (points: LatLng[]) => void
-  /** Back to the whole Sumatera Utara & Aceh view — the map's "I'm lost" button. */
+  /** Back to the view of every Drop Point — the map's "I'm lost" button. */
   resetView: () => void
 }
 
@@ -48,22 +49,76 @@ function chromePadding(): L.FitBoundsOptions {
   }
 }
 
+/** Every Drop Point, so the opening view follows the data as agents are added. */
+const ALL_BOUNDS = L.latLngBounds(dropPoints.map((p) => [p.lat, p.lng] as [number, number]))
+
+/** Tighter than `chromePadding`: a phone has no width to spare at country scale. */
+function overviewOptions(): L.FitBoundsOptions {
+  return isMobileViewport()
+    ? { paddingTopLeft: [8, 110], paddingBottomRight: [8, 40] }
+    : { paddingTopLeft: [40, 80], paddingBottomRight: [40, 40] }
+}
+
 const MODEL_COLOR_VAR: Record<string, string> = {
   Franchise: 'var(--franchise)',
   Agent: 'var(--agent)',
   'TC Agent': 'var(--tc)',
+  Mitra: 'var(--mitra)',
 }
 
 const RANK_RING_VAR = ['var(--gold)', 'var(--silver)', 'var(--bronze)']
+
+// Google-style teardrop on a 28x38 grid, tip at (14, 37).
+const PIN_PATH =
+  'M14 1C6.8 1 1 6.8 1 14c0 9.2 10.2 14.6 12.2 22.2a.85.85 0 0 0 1.6 0C16.8 28.6 27 23.2 27 14 27 6.8 21.2 1 14 1z'
 
 function pointIcon(model: string) {
   const color = MODEL_COLOR_VAR[model] ?? 'var(--muted)'
   return L.divIcon({
     className: '',
-    html: `<span class="dp-pin" style="background:${color}"></span>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 22],
-    popupAnchor: [0, -20],
+    html: `<svg class="dp-pin" style="--pin:${color}" viewBox="0 0 28 38" aria-hidden="true"><path class="dp-pin__body" d="${PIN_PATH}"/><path class="dp-pin__box" d="M8 8.6h12v3.2H8zM8.9 12.7h10.2v6.9H8.9z"/><path class="dp-pin__tape" d="M12 14.3h4v1.4h-4z"/></svg>`,
+    iconSize: [28, 38],
+    iconAnchor: [14, 37],
+    popupAnchor: [0, -34],
+  })
+}
+
+/** Business model per marker, so a cluster can show the mix it contains. */
+const markerModel = new WeakMap<L.Marker, string>()
+
+/** A disc that grows with the count, ringed by the share of each business model. */
+function clusterIcon(cluster: L.MarkerCluster) {
+  const count = cluster.getChildCount()
+  const size = Math.round(Math.min(66, 36 + 12 * Math.log10(count)))
+
+  const tally = new Map<string, number>()
+  for (const marker of cluster.getAllChildMarkers()) {
+    const model = markerModel.get(marker) ?? ''
+    tally.set(model, (tally.get(model) ?? 0) + 1)
+  }
+  const mix = Object.keys(MODEL_COLOR_VAR)
+    .filter((model) => tally.has(model))
+    .map((model) => ({ model, count: tally.get(model)! }))
+
+  const center = size / 2
+  const radius = center - 5
+  const gap = mix.length > 1 ? 2.5 : 0
+  let start = 0
+  const segments = mix
+    .map(({ model, count: n }) => {
+      const share = (n / count) * 100
+      const length = Math.max(share - gap, 0.5)
+      const segment = `<circle class="dp-cluster__segment" style="stroke:${MODEL_COLOR_VAR[model]}" cx="${center}" cy="${center}" r="${radius}" pathLength="100" stroke-dasharray="${length} ${100 - length}" stroke-dashoffset="${-(start + gap / 2)}"/>`
+      start += share
+      return segment
+    })
+    .join('')
+
+  const summary = mix.map(({ model, count: n }) => `${n} ${model}`).join(', ')
+  return L.divIcon({
+    className: 'dp-cluster',
+    html: `<div class="dp-cluster__disc" title="${summary}"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true">${segments}</svg><span style="font-size:${Math.round(size * 0.24 + 3)}px">${count}</span></div>`,
+    iconSize: [size, size],
   })
 }
 
@@ -71,8 +126,8 @@ function userIcon() {
   return L.divIcon({
     className: '',
     html: '<span class="dp-user-dot"></span>',
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
   })
 }
 
@@ -90,10 +145,10 @@ function highlightIcon(rank: number) {
 function originIcon() {
   return L.divIcon({
     className: '',
-    html: '<span class="dp-origin-pin"><span class="dp-origin-pin__glyph">&#9733;</span></span>',
-    iconSize: [30, 38],
-    iconAnchor: [15, 36],
-    popupAnchor: [0, -34],
+    html: `<svg class="dp-origin-pin" viewBox="0 0 28 38" aria-hidden="true"><path class="dp-origin-pin__body" d="${PIN_PATH}"/><circle class="dp-origin-pin__dot" cx="14" cy="14" r="4.6"/></svg>`,
+    iconSize: [36, 49],
+    iconAnchor: [18, 48],
+    popupAnchor: [0, -44],
   })
 }
 
@@ -137,13 +192,9 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
 
   useEffect(() => {
     const cluster = L.markerClusterGroup({
-      maxClusterRadius: 50,
-      iconCreateFunction: (c) =>
-        L.divIcon({
-          html: `<div>${c.getChildCount()}</div>`,
-          className: 'dp-cluster',
-          iconSize: [38, 38],
-        }),
+      maxClusterRadius: 68,
+      iconCreateFunction: clusterIcon,
+      polygonOptions: { className: 'dp-coverage', weight: 1.5 },
     })
     clusterRef.current = cluster
     map.addLayer(cluster)
@@ -169,6 +220,7 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
 
     const markers = points.map((point) => {
       const marker = L.marker([point.lat, point.lng], { icon: pointIcon(point.model) })
+      markerModel.set(marker, point.model)
       marker.bindPopup(popupHtml(point), popupOptions())
       markersById.current.set(point.key, marker)
       return marker
@@ -221,7 +273,7 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
       },
       resetView: () => {
         map.closePopup()
-        map.flyTo(SUMBAGUT_CENTER, overviewZoom())
+        map.flyToBounds(ALL_BOUNDS, overviewOptions())
       },
     }
     return () => {
@@ -257,6 +309,25 @@ function ViewportSync() {
       window.removeEventListener('resize', sync)
       window.removeEventListener('orientationchange', sync)
       window.visualViewport?.removeEventListener('resize', sync)
+    }
+  }, [map])
+
+  return null
+}
+
+/**
+ * Marks the map as close-up from city zoom onwards. The basemap needs richer
+ * colour when zoomed out, but the same grade turns street-level buildings orange.
+ */
+function ZoomTone() {
+  const map = useMap()
+
+  useEffect(() => {
+    const update = () => map.getContainer().classList.toggle('is-close-up', map.getZoom() >= 13)
+    update()
+    map.on('zoomend', update)
+    return () => {
+      map.off('zoomend', update)
     }
   }, [map])
 
@@ -354,8 +425,8 @@ function NearestOverlayLayer({ origin, originLabel, showOriginPin, targets, radi
       }).addTo(group)
       L.polyline(path, {
         className: 'dp-connector-line',
-        weight: 2.5,
-        dashArray: '9 8',
+        weight: 5,
+        dashArray: '0.1 10',
         lineCap: 'round',
         interactive: false,
       }).addTo(group)
@@ -383,13 +454,6 @@ interface MapViewProps {
   controllerRef: React.MutableRefObject<MapController | null>
 }
 
-const SUMBAGUT_CENTER: [number, number] = [3.0, 97.8]
-
-/** Widest zoom that still fits every Drop Point from Banda Aceh to Nias. */
-function overviewZoom() {
-  return isMobileViewport() ? 6 : 7
-}
-
 export function MapView({
   points,
   highlightPoints,
@@ -403,8 +467,8 @@ export function MapView({
 }: MapViewProps) {
   return (
     <MapContainer
-      center={SUMBAGUT_CENTER}
-      zoom={overviewZoom()}
+      bounds={ALL_BOUNDS}
+      boundsOptions={overviewOptions()}
       className="map-view"
       zoomControl={false}
     >
@@ -413,9 +477,11 @@ export function MapView({
         attribution={mapStyle.attribution}
         url={mapStyle.url}
         maxZoom={mapStyle.maxZoom}
+        {...(mapStyle.className ? { className: mapStyle.className } : {})}
         {...(mapStyle.subdomains ? { subdomains: mapStyle.subdomains } : {})}
       />
       <ViewportSync />
+      <ZoomTone />
       <ClusterLayer points={points} highlightPoints={highlightPoints} controllerRef={controllerRef} />
       <UserLocationLayer location={userLocation} />
       <NearestOverlayLayer

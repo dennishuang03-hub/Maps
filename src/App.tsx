@@ -347,7 +347,7 @@ function App() {
 
       <div className="map-wrap">
         <div className="map-topbar">
-          <div className="updated-chip">Sumatera Utara &amp; Aceh · {resultCountLabel} titik</div>
+          <div className="updated-chip">Nasional · {resultCountLabel} titik</div>
         </div>
 
         <div className="map-search-dock">
@@ -388,8 +388,8 @@ function App() {
             type="button"
             className="fab-btn fab-btn--icon"
             onClick={handleRecenter}
-            title="Kembali ke tampilan Sumatera Utara &amp; Aceh"
-            aria-label="Kembali ke tampilan Sumatera Utara &amp; Aceh"
+            title="Kembali ke tampilan semua titik"
+            aria-label="Kembali ke tampilan semua titik"
           >
             <RecenterIcon />
           </button>

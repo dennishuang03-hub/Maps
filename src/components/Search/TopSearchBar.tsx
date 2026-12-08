@@ -11,6 +11,7 @@ const MODEL_DOT_CLASS: Record<string, string> = {
   Franchise: 'result-dot--franchise',
   Agent: 'result-dot--agent',
   'TC Agent': 'result-dot--tc',
+  Mitra: 'result-dot--mitra',
 }
 
 interface TopSearchBarProps {

@@ -26,7 +26,7 @@ export function ResultsList({ points, userLocation, onSelect }: ResultsListProps
         {visible.map((point) => (
           <li key={point.key}>
             <button type="button" className="result-item" onClick={() => onSelect(point)}>
-              <span className={`result-dot result-dot--${point.model === 'Franchise' ? 'franchise' : point.model === 'Agent' ? 'agent' : 'tc'}`} />
+              <span className={`result-dot result-dot--${point.model === 'Franchise' ? 'franchise' : point.model === 'Agent' ? 'agent' : point.model === 'Mitra' ? 'mitra' : 'tc'}`} />
               <span className="result-item__body">
                 <span className="result-item__name">{point.name}</span>
                 <span className="result-item__meta">
