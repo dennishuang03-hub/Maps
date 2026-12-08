@@ -12,7 +12,7 @@ export interface InitialFilters {
   agent?: string
 }
 
-/** AGENT12 … AGENT40 — sorted by their numeric suffix, not lexically. */
+/** AGENT01, AGENT02, … — sorted by their numeric suffix, not lexically. */
 function agentOrder(value: string): number {
   const digits = value.replace(/\D/g, '')
   return digits ? Number(digits) : Number.MAX_SAFE_INTEGER

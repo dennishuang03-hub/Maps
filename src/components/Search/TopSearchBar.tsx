@@ -131,7 +131,7 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
 
   const items: SuggestionItem[] = useMemo(
     () => [
-      ...pointMatches.map((point): SuggestionItem => ({ kind: 'point', key: `p-${point.id}`, point })),
+      ...pointMatches.map((point): SuggestionItem => ({ kind: 'point', key: `p-${point.key}`, point })),
       ...places.map((place): SuggestionItem => ({ kind: 'place', key: `l-${place.id}`, place })),
     ],
     [pointMatches, places],
@@ -221,16 +221,16 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
                 return (
                   <button
                     type="button"
-                    key={`p-${point.id}`}
+                    key={`p-${point.key}`}
                     className={`top-search__item ${activeIndex === idx ? 'is-active' : ''}`}
                     onMouseEnter={() => setActiveIndex(idx)}
-                    onClick={() => selectItem({ kind: 'point', key: point.id, point })}
+                    onClick={() => selectItem({ kind: 'point', key: point.key, point })}
                   >
                     <span className={`result-dot ${MODEL_DOT_CLASS[point.model] ?? 'result-dot--tc'}`} />
                     <span className="top-search__item-body">
                       <span className="top-search__item-title">{point.name}</span>
                       <span className="top-search__item-sub">
-                        {point.id} · {point.hub} · {point.kecamatan}
+                        {point.id} · {point.hub} · {point.province}
                       </span>
                     </span>
                   </button>

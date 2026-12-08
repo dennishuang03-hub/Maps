@@ -7,9 +7,7 @@ export function matchesDropPointQuery(point: DropPoint, query: string): boolean 
     point.name.toLowerCase().includes(q) ||
     point.id.toLowerCase().includes(q) ||
     point.hub.toLowerCase().includes(q) ||
-    point.kecamatan.toLowerCase().includes(q) ||
     point.province.toLowerCase().includes(q) ||
-    point.levelKota.toLowerCase().includes(q) ||
     point.address.toLowerCase().includes(q)
   )
 }

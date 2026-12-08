@@ -142,7 +142,7 @@ function App() {
 
   const selectedResult = useMemo(() => {
     if (!discovery?.selectedId) return null
-    return discoveryResults.find((r) => r.point.id === discovery.selectedId) ?? null
+    return discoveryResults.find((r) => r.point.key === discovery.selectedId) ?? null
   }, [discovery, discoveryResults])
 
   const isRadiusMode = discovery !== null && discovery.radiusKm !== null
@@ -235,7 +235,7 @@ function App() {
   }, [])
 
   const handleSelectResultCard = useCallback((point: DropPoint) => {
-    setDiscovery((prev) => (prev ? { ...prev, selectedId: point.id } : prev))
+    setDiscovery((prev) => (prev ? { ...prev, selectedId: point.key } : prev))
     controllerRef.current?.focusHighlighted(point)
     setModalOpen(false)
   }, [])
@@ -347,7 +347,7 @@ function App() {
 
       <div className="map-wrap">
         <div className="map-topbar">
-          <div className="updated-chip">Jawa &amp; Bali · {resultCountLabel} titik</div>
+          <div className="updated-chip">Sumatera Utara &amp; Aceh · {resultCountLabel} titik</div>
         </div>
 
         <div className="map-search-dock">
@@ -388,8 +388,8 @@ function App() {
             type="button"
             className="fab-btn fab-btn--icon"
             onClick={handleRecenter}
-            title="Kembali ke tampilan Jawa &amp; Bali"
-            aria-label="Kembali ke tampilan Jawa &amp; Bali"
+            title="Kembali ke tampilan Sumatera Utara &amp; Aceh"
+            aria-label="Kembali ke tampilan Sumatera Utara &amp; Aceh"
           >
             <RecenterIcon />
           </button>

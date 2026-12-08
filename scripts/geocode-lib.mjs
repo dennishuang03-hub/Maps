@@ -174,7 +174,7 @@ function precisionOf(tier, addresstype) {
 
 export async function geocodeAddress(raw, point) {
   const p = parseAddress(raw);
-  const city = p.kabupaten || point.levelKota;
+  const city = p.kabupaten || '';
   const state = point.province;
 
   const attempts = [];

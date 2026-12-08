@@ -112,8 +112,6 @@ async function main() {
       id: p.id,
       name: p.name,
       province: p.province,
-      kota: p.levelKota,
-      kecamatan: p.kecamatan,
       address: p.address,
       lat: p.lat,
       lng: p.lng,
@@ -151,7 +149,7 @@ async function main() {
   await writeFile(REPORT_JSON, JSON.stringify(rows, null, 2), 'utf-8');
 
   const cols = [
-    'id', 'name', 'province', 'kota', 'kecamatan', 'address',
+    'id', 'name', 'province', 'address',
     'lat', 'lng', 'geocodeLat', 'geocodeLng', 'geocodeTier', 'geocodePrecision',
     'geocodeMatch', 'distanceKm', 'sharesCoordinateWith', 'verdict', 'action', 'googleMaps',
   ];

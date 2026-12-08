@@ -39,8 +39,8 @@ interface NominatimItem {
 }
 
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
-// Rough bounding box around Jawa & Bali, used only to bias (not restrict) results.
-const JAWA_BALI_VIEWBOX = '104.5,-5.5,116.0,-9.2'
+// Rough bounding box around Sumatera Utara & Aceh, used only to bias (not restrict) results.
+const SUMBAGUT_VIEWBOX = '94.8,6.2,100.6,-0.7'
 
 // Friendly category labels for common Nominatim class/type pairs, so results
 // read more like a Google Maps-style place list ("Mal", "Restoran", ...)
@@ -123,7 +123,7 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
     limit: '6',
     countrycodes: 'id',
     'accept-language': 'id',
-    viewbox: JAWA_BALI_VIEWBOX,
+    viewbox: SUMBAGUT_VIEWBOX,
     bounded: '0',
   })
 

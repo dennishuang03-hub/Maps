@@ -84,7 +84,7 @@ export function ResultsModal({
           {visible.map((result, i) => (
             <button
               type="button"
-              key={result.point.id}
+              key={result.point.key}
               className={`nearest-card ${isRadius ? 'nearest-card--plain' : `nearest-card--rank${i + 1}`}`}
               onClick={() => onSelectPoint(result.point)}
             >
@@ -98,7 +98,7 @@ export function ResultsModal({
                 </span>
                 <span className="nearest-card__name">{result.point.name}</span>
                 <span className="nearest-card__meta">
-                  {result.point.id} · {result.point.hub} · {result.point.kecamatan}
+                  {result.point.id} · {result.point.hub} · {result.point.province}
                 </span>
                 <span className="nearest-card__address">{result.point.address}</span>
                 <span className="nearest-card__tags">

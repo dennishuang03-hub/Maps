@@ -10,7 +10,7 @@ export interface MapController {
   focusPoint: (point: DropPoint) => void
   focusHighlighted: (point: DropPoint) => void
   fitPoints: (points: LatLng[]) => void
-  /** Back to the whole Jawa & Bali view — the map's "I'm lost" button. */
+  /** Back to the whole Sumatera Utara & Aceh view — the map's "I'm lost" button. */
   resetView: () => void
 }
 
@@ -113,7 +113,7 @@ function popupHtml(point: DropPoint): string {
       <div class="dp-popup__title">${escapeHtml(point.name)}</div>
       <div class="dp-popup__row"><span>Kode</span><strong>${escapeHtml(point.id)}</strong></div>
       <div class="dp-popup__row"><span>Hub</span><strong>${escapeHtml(point.hub)}</strong></div>
-      <div class="dp-popup__row"><span>Kecamatan</span><strong>${escapeHtml(point.kecamatan)}</strong></div>
+      <div class="dp-popup__row"><span>Provinsi</span><strong>${escapeHtml(point.province)}</strong></div>
       <div class="dp-popup__address">${escapeHtml(point.address)}</div>
       <div class="dp-popup__row"><span>Fungsi</span><strong>${escapeHtml(point.fungsi)}</strong></div>
       <div class="dp-popup__row"><span>Jam</span><strong>${escapeHtml(point.hours)}</strong></div>
@@ -170,7 +170,7 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
     const markers = points.map((point) => {
       const marker = L.marker([point.lat, point.lng], { icon: pointIcon(point.model) })
       marker.bindPopup(popupHtml(point), popupOptions())
-      markersById.current.set(point.id, marker)
+      markersById.current.set(point.key, marker)
       return marker
     })
     cluster.addLayers(markers)
@@ -187,7 +187,7 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
       const marker = L.marker([point.lat, point.lng], { icon: highlightIcon(rank), zIndexOffset: 1000 })
       marker.bindPopup(popupHtml(point), popupOptions())
       marker.addTo(group)
-      highlightMarkersById.current.set(point.id, marker)
+      highlightMarkersById.current.set(point.key, marker)
     })
   }, [highlightPoints])
 
@@ -195,7 +195,7 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
     controllerRef.current = {
       focusPoint: (point) => {
         const cluster = clusterRef.current
-        const marker = markersById.current.get(point.id)
+        const marker = markersById.current.get(point.key)
         if (cluster && marker) {
           cluster.zoomToShowLayer(marker, () => marker.openPopup())
         } else {
@@ -207,7 +207,7 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
         // Looked up lazily: by the time the flight ends, the highlight
         // layer will have already rebuilt down to just this one marker.
         map.once('moveend', () => {
-          highlightMarkersById.current.get(point.id)?.openPopup()
+          highlightMarkersById.current.get(point.key)?.openPopup()
         })
       },
       fitPoints: (pts) => {
@@ -221,7 +221,7 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
       },
       resetView: () => {
         map.closePopup()
-        map.flyTo(JAWA_BALI_CENTER, isMobileViewport() ? 7 : 8)
+        map.flyTo(SUMBAGUT_CENTER, overviewZoom())
       },
     }
     return () => {
@@ -383,7 +383,12 @@ interface MapViewProps {
   controllerRef: React.MutableRefObject<MapController | null>
 }
 
-const JAWA_BALI_CENTER: [number, number] = [-7.3, 109.5]
+const SUMBAGUT_CENTER: [number, number] = [3.0, 97.8]
+
+/** Widest zoom that still fits every Drop Point from Banda Aceh to Nias. */
+function overviewZoom() {
+  return isMobileViewport() ? 6 : 7
+}
 
 export function MapView({
   points,
@@ -398,8 +403,8 @@ export function MapView({
 }: MapViewProps) {
   return (
     <MapContainer
-      center={JAWA_BALI_CENTER}
-      zoom={8}
+      center={SUMBAGUT_CENTER}
+      zoom={overviewZoom()}
       className="map-view"
       zoomControl={false}
     >
