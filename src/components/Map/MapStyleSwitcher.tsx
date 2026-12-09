@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { useI18n, type MessageKey } from '../../i18n/i18n'
 import { MAP_STYLES } from '../../lib/mapStyles'
 
 const STYLE_GLYPH: Record<string, string> = {
   streets: '🗺',
   light: '▤',
   standard: '🌐',
-  dark: '🌑',
-  satellite: '🛰',
 }
 
 interface MapStyleSwitcherProps {
@@ -15,6 +14,7 @@ interface MapStyleSwitcherProps {
 }
 
 export function MapStyleSwitcher({ value, onChange }: MapStyleSwitcherProps) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement | null>(null)
 
@@ -33,14 +33,14 @@ export function MapStyleSwitcher({ value, onChange }: MapStyleSwitcherProps) {
         className="map-style__toggle"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label="Ganti tampilan peta"
-        title="Ganti tampilan peta"
+        aria-label={t('style.menu')}
+        title={t('style.menu')}
       >
         <span aria-hidden="true">▦</span>
       </button>
 
       {open && (
-        <div className="map-style__menu" role="listbox" aria-label="Tampilan peta">
+        <div className="map-style__menu" role="listbox" aria-label={t('style.menu')}>
           {MAP_STYLES.map((style) => (
             <button
               key={style.id}
@@ -56,7 +56,7 @@ export function MapStyleSwitcher({ value, onChange }: MapStyleSwitcherProps) {
               <span className="map-style__glyph" aria-hidden="true">
                 {STYLE_GLYPH[style.id] ?? '▦'}
               </span>
-              {style.label}
+              {t(`style.${style.id}` as MessageKey)}
             </button>
           ))}
         </div>

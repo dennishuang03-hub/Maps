@@ -1,3 +1,5 @@
+import { useI18n } from '../../i18n/i18n'
+
 const RADIUS_OPTIONS = [1, 3, 5, 10] as const
 
 interface DiscoveryBannerProps {
@@ -20,6 +22,7 @@ export function DiscoveryBanner({
   onShowList,
   onExit,
 }: DiscoveryBannerProps) {
+  const { t, num } = useI18n()
   return (
     <div className="discovery-banner">
       <div className="discovery-banner__main">
@@ -32,8 +35,8 @@ export function DiscoveryBanner({
             {selectedName
               ? selectedName
               : radiusKm === null
-                ? `${resultCount} terdekat`
-                : `${resultCount.toLocaleString('id-ID')} DP/CP · radius ${radiusKm} km`}
+                ? t('banner.nearestCount', { n: resultCount })
+                : t('banner.radiusCount', { n: num(resultCount), km: radiusKm })}
           </span>
         </div>
 
@@ -41,21 +44,21 @@ export function DiscoveryBanner({
           type="button"
           className="discovery-banner__exit"
           onClick={onExit}
-          aria-label="Keluar dari mode pencarian terdekat"
-          title="Keluar dari mode pencarian terdekat"
+          aria-label={t('banner.exit')}
+          title={t('banner.exit')}
         >
           &#10005;
         </button>
       </div>
 
       <div className="discovery-banner__controls">
-        <div className="discovery-banner__radius" role="group" aria-label="Radius pencarian">
+        <div className="discovery-banner__radius" role="group" aria-label={t('banner.radius')}>
           <button
             type="button"
             className={`radius-chip ${radiusKm === null ? 'is-active' : ''}`}
             onClick={() => onChangeRadius(null)}
           >
-            3 Terdekat
+            {t('banner.nearest3')}
           </button>
           {RADIUS_OPTIONS.map((km) => (
             <button
@@ -64,13 +67,13 @@ export function DiscoveryBanner({
               className={`radius-chip ${radiusKm === km ? 'is-active' : ''}`}
               onClick={() => onChangeRadius(km)}
             >
-              {km} km
+              {t('banner.km', { km })}
             </button>
           ))}
         </div>
 
         <button type="button" className="discovery-banner__list" onClick={onShowList}>
-          {selectedName ? 'Kembali ke hasil' : 'Lihat daftar'}
+          {selectedName ? t('banner.back') : t('banner.list')}
         </button>
       </div>
     </div>

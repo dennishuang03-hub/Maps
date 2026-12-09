@@ -1,11 +1,21 @@
+import { dropPoints } from '../../data/dropPoints'
+import { useI18n } from '../../i18n/i18n'
 import type { DropPointFilters } from '../../hooks/useDropPointFilters'
 import type { LatLng } from '../../lib/geo'
 import type { DropPoint } from '../../types/dropPoint'
 import { Brand } from './Brand'
 import { FilterSelect } from './FilterSelect'
-import { StatsCards } from './StatsCards'
-import { Legend } from './Legend'
+import { Summary } from './Summary'
 import { ResultsList } from './ResultsList'
+
+// Same colours as the map pins, so the model filter doubles as a legend.
+const MODEL_COLOR: Record<string, string> = {
+  Franchise: 'var(--franchise)',
+  Agent: 'var(--agent)',
+  Mitra: 'var(--mitra)',
+  'TC Agent': 'var(--tc)',
+}
+const modelColor = (model: string) => MODEL_COLOR[model]
 
 interface SidebarProps {
   filters: DropPointFilters
@@ -15,6 +25,8 @@ interface SidebarProps {
   onSelectPoint: (point: DropPoint) => void
   /** Called before any filter change so the app can leave nearest-search mode. */
   onFilterInteract: () => void
+  /** Closes the mobile drawer. */
+  onClose?: () => void
 }
 
 export function Sidebar({
@@ -24,7 +36,9 @@ export function Sidebar({
   onToggleTheme,
   onSelectPoint,
   onFilterInteract,
+  onClose,
 }: SidebarProps) {
+  const { t, label } = useI18n()
   const {
     province,
     setProvince,
@@ -54,53 +68,60 @@ export function Sidebar({
 
   return (
     <div className="sidebar" id="sidebar">
-      <Brand theme={theme} onToggleTheme={onToggleTheme} />
+      <Brand theme={theme} onToggleTheme={onToggleTheme} onClose={onClose} />
 
-      <div className="filters">
-        <FilterSelect
-          label="Provinsi"
-          value={province}
-          options={provinces}
-          allLabel="Semua Provinsi"
-          onChange={withExit(setProvince)}
-        />
-        <FilterSelect
-          label="Model Bisnis"
-          value={model}
-          options={models}
-          allLabel="Semua Model"
-          onChange={withExit(setModel)}
-        />
-        <FilterSelect
-          label="Fungsi DP"
-          value={fungsi}
-          options={fungsis}
-          allLabel="Semua Fungsi"
-          onChange={withExit(setFungsi)}
-        />
-        <FilterSelect
-          label="Agent"
-          value={agent}
-          options={agents}
-          allLabel="Semua Agent"
-          onChange={withExit(setAgent)}
-        />
-        {hasActiveFilters && (
-          <button
-            type="button"
-            className="reset-btn"
-            onClick={() => {
-              onFilterInteract()
-              resetFilters()
-            }}
-          >
-            Reset filter
-          </button>
-        )}
-      </div>
+      <section className="filters">
+        <div className="section-head">
+          <h2>{t('filter.heading')}</h2>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="reset-btn"
+              onClick={() => {
+                onFilterInteract()
+                resetFilters()
+              }}
+            >
+              {t('filter.reset')}
+            </button>
+          )}
+        </div>
+        <div className="filters-group">
+          <FilterSelect
+            label={t('filter.province')}
+            value={province}
+            options={provinces}
+            allLabel={t('filter.provinceAll')}
+            onChange={withExit(setProvince)}
+          />
+          <FilterSelect
+            label={t('filter.model')}
+            value={model}
+            options={models}
+            optionLabel={label}
+            optionColor={modelColor}
+            allLabel={t('filter.modelAll')}
+            onChange={withExit(setModel)}
+          />
+          <FilterSelect
+            label={t('filter.fungsi')}
+            value={fungsi}
+            options={fungsis}
+            optionLabel={label}
+            allLabel={t('filter.fungsiAll')}
+            onChange={withExit(setFungsi)}
+          />
+          <FilterSelect
+            label={t('filter.agent')}
+            value={agent}
+            options={agents}
+            allLabel={t('filter.agentAll')}
+            onChange={withExit(setAgent)}
+          />
+        </div>
+      </section>
 
-      <StatsCards points={filtered} />
-      <Legend />
+      <Summary points={filtered} total={dropPoints.length} />
       <ResultsList points={filtered} userLocation={userLocation} onSelect={onSelectPoint} />
     </div>
   )

@@ -9,7 +9,8 @@ import { dropPoints } from './data/dropPoints'
 import { useDropPointFilters } from './hooks/useDropPointFilters'
 import type { GeocodeResult } from './lib/geocode'
 import { haversineDistanceKm, type LatLng } from './lib/geo'
-import { DEFAULT_DARK_STYLE, DEFAULT_LIGHT_STYLE, resolveMapStyle } from './lib/mapStyles'
+import { DEFAULT_STYLE, resolveMapStyle } from './lib/mapStyles'
+import { useI18n, type MessageKey } from './i18n/i18n'
 import { readUrlState, writeUrlState } from './lib/urlState'
 import type { DropPoint } from './types/dropPoint'
 import './App.css'
@@ -33,11 +34,11 @@ interface Discovery {
 
 type LocateStatus = 'idle' | 'locating' | 'located' | 'denied'
 
-const LOCATE_TITLE: Record<LocateStatus, string> = {
-  idle: 'Gunakan lokasi saya',
-  locating: 'Mencari lokasi…',
-  located: 'Lokasi Anda ditemukan',
-  denied: 'Lokasi tidak tersedia — coba lagi',
+const LOCATE_TITLE: Record<LocateStatus, MessageKey> = {
+  idle: 'locate.idle',
+  locating: 'locate.locating',
+  located: 'locate.located',
+  denied: 'locate.denied',
 }
 
 function LocateIcon() {
@@ -80,14 +81,15 @@ function initialTheme(fromUrl: string): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-function initialMapStyle(fromUrl: string, theme: Theme): string {
+function initialMapStyle(fromUrl: string): string {
   if (fromUrl) return resolveMapStyle(fromUrl).id
   const stored = localStorage.getItem(MAP_STYLE_KEY)
   if (stored) return resolveMapStyle(stored).id
-  return theme === 'dark' ? DEFAULT_DARK_STYLE : DEFAULT_LIGHT_STYLE
+  return DEFAULT_STYLE
 }
 
 function App() {
+  const { t, num, lang } = useI18n()
   const [initialUrl] = useState(readUrlState)
 
   const [userLocation, setUserLocation] = useState<LatLng | null>(null)
@@ -97,13 +99,13 @@ function App() {
   const controllerRef = useRef<MapController | null>(null)
 
   const [theme, setTheme] = useState<Theme>(() => initialTheme(initialUrl.theme))
-  const [mapStyleId, setMapStyleId] = useState(() => initialMapStyle(initialUrl.map, initialTheme(initialUrl.theme)))
+  const [mapStyleId, setMapStyleId] = useState(() => initialMapStyle(initialUrl.map))
 
   const [discovery, setDiscovery] = useState<Discovery | null>(() => {
     if (initialUrl.lat === null || initialUrl.lng === null) return null
     return {
       origin: { lat: initialUrl.lat, lng: initialUrl.lng },
-      originLabel: initialUrl.loc || 'Lokasi tersimpan',
+      originLabel: initialUrl.loc || t('origin.saved'),
       originSecondary: initialUrl.loc2 || undefined,
       showOriginPin: true,
       radiusKm: initialUrl.radius,
@@ -188,6 +190,7 @@ function App() {
       dp: discovery?.selectedId ?? '',
       theme,
       map: mapStyleId,
+      lang,
     })
   }, [
     filters.search,
@@ -198,6 +201,7 @@ function App() {
     discovery,
     theme,
     mapStyleId,
+    lang,
   ])
 
   const requestLocation = useCallback((onSuccess: (loc: LatLng) => void) => {
@@ -221,6 +225,34 @@ function App() {
   const handleLocateMe = useCallback(() => requestLocation(() => {}), [requestLocation])
 
   const handleRecenter = useCallback(() => controllerRef.current?.resetView(), [])
+
+  const closeSidebar = useCallback(() => setSidebarOpen(false), [])
+
+  // Escape closes the mobile drawer, like any other overlay.
+  useEffect(() => {
+    if (!sidebarOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSidebarOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sidebarOpen])
+
+  // A leftward swipe on the drawer closes it. Mostly-vertical drags are list scrolling.
+  const swipeStart = useRef<{ x: number; y: number } | null>(null)
+  const handleDrawerTouchStart = useCallback((event: React.TouchEvent) => {
+    const touch = event.touches[0]
+    swipeStart.current = { x: touch.clientX, y: touch.clientY }
+  }, [])
+  const handleDrawerTouchEnd = useCallback((event: React.TouchEvent) => {
+    const start = swipeStart.current
+    swipeStart.current = null
+    if (!start) return
+    const touch = event.changedTouches[0]
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    if (dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.5) setSidebarOpen(false)
+  }, [])
 
   const exitDiscovery = useCallback(() => {
     setDiscovery(null)
@@ -265,11 +297,11 @@ function App() {
 
   const handleFindNearest = useCallback(() => {
     if (userLocation) {
-      openDiscovery(userLocation, 'Lokasi Anda saat ini', undefined, false)
+      openDiscovery(userLocation, t('origin.here'), undefined, false)
     } else {
-      requestLocation((loc) => openDiscovery(loc, 'Lokasi Anda saat ini', undefined, false))
+      requestLocation((loc) => openDiscovery(loc, t('origin.here'), undefined, false))
     }
-  }, [openDiscovery, requestLocation, userLocation])
+  }, [openDiscovery, requestLocation, userLocation, t])
 
   const handleSelectPlace = useCallback(
     (place: GeocodeResult) => {
@@ -303,27 +335,21 @@ function App() {
   }, [])
 
   const resultCountLabel = useMemo(
-    () => filters.filtered.length.toLocaleString('id-ID'),
-    [filters.filtered.length],
+    () => num(filters.filtered.length),
+    [filters.filtered.length, num],
   )
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next: Theme = prev === 'dark' ? 'light' : 'dark'
-      // Keep the paired default basemaps in step with the theme, but never
-      // override a deliberate choice like satellite.
-      setMapStyleId((style) => {
-        if (next === 'dark' && style === DEFAULT_LIGHT_STYLE) return DEFAULT_DARK_STYLE
-        if (next === 'light' && style === DEFAULT_DARK_STYLE) return DEFAULT_LIGHT_STYLE
-        return style
-      })
-      return next
-    })
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
   }, [])
 
   return (
     <div className="app">
-      <div className={`sidebar-shell ${sidebarOpen ? 'open' : ''}`}>
+      <div
+        className={`sidebar-shell ${sidebarOpen ? 'open' : ''}`}
+        onTouchStart={handleDrawerTouchStart}
+        onTouchEnd={handleDrawerTouchEnd}
+      >
         <Sidebar
           filters={filters}
           userLocation={userLocation}
@@ -331,23 +357,28 @@ function App() {
           onToggleTheme={toggleTheme}
           onSelectPoint={handleSelectPoint}
           onFilterInteract={exitDiscovery}
+          onClose={closeSidebar}
         />
       </div>
 
-      {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)} />}
+      {sidebarOpen && <div className="sidebar-scrim" onClick={closeSidebar} />}
 
       <button
         type="button"
         className="menu-btn"
-        aria-label="Buka daftar Drop Point"
+        aria-label={t('app.menu')}
+        aria-controls="sidebar"
+        aria-expanded={sidebarOpen}
         onClick={() => setSidebarOpen((v) => !v)}
       >
-        &#9776;
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h10" />
+        </svg>
       </button>
 
       <div className="map-wrap">
         <div className="map-topbar">
-          <div className="updated-chip">Nasional · {resultCountLabel} titik</div>
+          <div className="updated-chip">{t('app.chip', { n: resultCountLabel })}</div>
         </div>
 
         <div className="map-search-dock">
@@ -379,17 +410,17 @@ function App() {
             className="fab-btn fab-btn--nearest"
             onClick={handleFindNearest}
             disabled={locateStatus === 'locating'}
-            title="Cari DP/CP terdekat"
+            title={t('app.nearestTitle')}
           >
             <NearestIcon />
-            <span>DP/CP Terdekat</span>
+            <span>{t('app.nearest')}</span>
           </button>
           <button
             type="button"
             className="fab-btn fab-btn--icon"
             onClick={handleRecenter}
-            title="Kembali ke tampilan semua titik"
-            aria-label="Kembali ke tampilan semua titik"
+            title={t('app.recenter')}
+            aria-label={t('app.recenter')}
           >
             <RecenterIcon />
           </button>
@@ -398,8 +429,8 @@ function App() {
             className={`fab-btn fab-btn--icon locate-fab--${locateStatus}`}
             onClick={handleLocateMe}
             disabled={locateStatus === 'locating'}
-            title={LOCATE_TITLE[locateStatus]}
-            aria-label={LOCATE_TITLE[locateStatus]}
+            title={t(LOCATE_TITLE[locateStatus])}
+            aria-label={t(LOCATE_TITLE[locateStatus])}
           >
             <LocateIcon />
           </button>

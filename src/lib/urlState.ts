@@ -15,6 +15,7 @@ export interface UrlState {
   dp: string
   theme: string
   map: string
+  lang: string
 }
 
 const EMPTY: UrlState = {
@@ -31,6 +32,7 @@ const EMPTY: UrlState = {
   dp: '',
   theme: '',
   map: '',
+  lang: '',
 }
 
 function num(value: string | null): number | null {
@@ -56,6 +58,7 @@ export function readUrlState(): UrlState {
     dp: p.get('dp') ?? '',
     theme: p.get('theme') ?? '',
     map: p.get('map') ?? '',
+    lang: p.get('lang') ?? '',
   }
 }
 
@@ -86,6 +89,7 @@ export function writeUrlState(state: Partial<UrlState>): void {
   put('dp', state.dp)
   put('theme', state.theme)
   put('map', state.map)
+  put('lang', state.lang)
 
   const query = p.toString()
   const next = `${window.location.pathname}${query ? `?${query}` : ''}`

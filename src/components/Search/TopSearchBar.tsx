@@ -1,7 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { searchPlaces, type GeocodeResult } from '../../lib/geocode'
 import { searchDropPoints } from '../../lib/search'
+import { useI18n } from '../../i18n/i18n'
 import type { DropPoint } from '../../types/dropPoint'
+
+// Phones only have room for the short prompt; the long one gets cut mid-word.
+const NARROW = '(max-width: 780px)'
+const subscribeNarrow = (onChange: () => void) => {
+  const query = window.matchMedia(NARROW)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+const isNarrow = () => window.matchMedia(NARROW).matches
 
 type SuggestionItem =
   | { kind: 'point'; key: string; point: DropPoint }
@@ -29,6 +39,8 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
   // Text shown in the input. Kept separate from `value` so picking a
   // geocoded place can show its label without filtering every Drop Point
   // off the map (the place text won't match any point's fields).
+  const { t, lang } = useI18n()
+  const narrow = useSyncExternalStore(subscribeNarrow, isNarrow)
   const [text, setText] = useState(value)
   const [open, setOpen] = useState(false)
   const [places, setPlaces] = useState<GeocodeResult[]>([])
@@ -86,7 +98,7 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
     debounceRef.current = setTimeout(() => {
       const controller = new AbortController()
       abortRef.current = controller
-      searchPlaces(q, controller.signal)
+      searchPlaces(q, lang, controller.signal)
         .then((results) => {
           setPlaces(results)
           setActiveIndex(-1)
@@ -184,11 +196,11 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
         <input
           type="text"
           value={text}
-          placeholder="Cari kelurahan, kabupaten, jalan, atau nama Drop Point…"
+          placeholder={t(narrow ? 'search.placeholderShort' : 'search.placeholder')}
           onChange={(e) => handleValueChange(e.target.value)}
           onFocus={handleFocus}
           onKeyDown={handleKeyDown}
-          aria-label="Cari lokasi atau Drop Point"
+          aria-label={t('search.aria')}
           aria-expanded={showDropdown}
           role="combobox"
           aria-autocomplete="list"
@@ -198,7 +210,7 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
           <button
             type="button"
             className="top-search__clear"
-            aria-label="Bersihkan pencarian"
+            aria-label={t('search.clear')}
             onClick={() => {
               setText('')
               pushChange('')
@@ -216,7 +228,7 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
         <div className="top-search__panel" role="listbox">
           {pointMatches.length > 0 && (
             <div className="top-search__section">
-              <div className="top-search__section-title">Drop Point &amp; Collection Point</div>
+              <div className="top-search__section-title">{t('search.points')}</div>
               {pointMatches.map((point, i) => {
                 const idx = i
                 return (
@@ -242,7 +254,7 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
 
           {places.length > 0 && (
             <div className="top-search__section">
-              <div className="top-search__section-title">Lokasi</div>
+              <div className="top-search__section-title">{t('search.places')}</div>
               {places.map((place, i) => {
                 const idx = pointMatches.length + i
                 return (
@@ -272,8 +284,8 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
           {pointMatches.length === 0 && !loadingPlaces && places.length === 0 && (
             <div className="top-search__empty">
               {text.trim().length < 3
-                ? 'Ketik minimal 3 huruf untuk mencari lokasi…'
-                : 'Tidak ada hasil yang cocok.'}
+                ? t('search.minChars')
+                : t('search.none')}
             </div>
           )}
         </div>

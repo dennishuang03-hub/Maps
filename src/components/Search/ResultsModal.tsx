@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { formatDistance } from '../../lib/geo'
+import { useI18n } from '../../i18n/i18n'
 import type { DropPoint } from '../../types/dropPoint'
 
 const MODEL_BADGE_CLASS: Record<string, string> = {
@@ -42,6 +43,7 @@ export function ResultsModal({
   results,
   onSelectPoint,
 }: ResultsModalProps) {
+  const { t, label, num } = useI18n()
   useEffect(() => {
     if (!open) return
     function handleKey(e: KeyboardEvent) {
@@ -56,19 +58,19 @@ export function ResultsModal({
   const isRadius = radiusKm !== null
   const visible = results.slice(0, MAX_RENDERED)
   const eyebrow = isRadius
-    ? `${results.length.toLocaleString('id-ID')} DP/CP dalam radius ${radiusKm} km`
-    : 'Drop Point / Collection Point Terdekat'
+    ? t('modal.radiusTitle', { n: num(results.length), km: radiusKm ?? '' })
+    : t('modal.nearestTitle')
 
   return (
     <div className="nearest-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="nearest-modal" role="dialog" aria-modal="true" aria-label="Hasil Drop Point">
+      <div className="nearest-modal" role="dialog" aria-modal="true" aria-label={t('modal.aria')}>
         <div className="nearest-modal__header">
           <div className="nearest-modal__heading">
             <span className="nearest-modal__eyebrow">{eyebrow}</span>
             <span className="nearest-modal__origin">{originLabel}</span>
             {originSecondary && <span className="nearest-modal__origin-sub">{originSecondary}</span>}
           </div>
-          <button type="button" className="nearest-modal__close" aria-label="Tutup" onClick={onClose}>
+          <button type="button" className="nearest-modal__close" aria-label={t('modal.close')} onClick={onClose}>
             &#10005;
           </button>
         </div>
@@ -77,8 +79,8 @@ export function ResultsModal({
           {results.length === 0 && (
             <div className="nearest-modal__empty">
               {isRadius
-                ? `Tidak ada Drop Point dalam radius ${radiusKm} km.`
-                : 'Tidak ada Drop Point yang ditemukan.'}
+                ? t('modal.emptyRadius', { km: radiusKm ?? '' })
+                : t('modal.empty')}
             </div>
           )}
 
@@ -93,7 +95,7 @@ export function ResultsModal({
               <span className="nearest-card__body">
                 <span className="nearest-card__top">
                   <span className={`nearest-card__badge ${MODEL_BADGE_CLASS[result.point.model] ?? ''}`}>
-                    {result.point.model}
+                    {label(result.point.model)}
                   </span>
                   <span className="nearest-card__distance">{formatDistance(result.distanceKm)}</span>
                 </span>
@@ -105,13 +107,13 @@ export function ResultsModal({
                 <span className="nearest-card__tags">
                   <span className="nearest-card__tag">
                     <span aria-hidden="true">{FUNGSI_ICON[result.point.fungsi] ?? '\u{1F4E6}'}</span>{' '}
-                    {result.point.fungsi}
+                    {label(result.point.fungsi)}
                   </span>
-                  <span className="nearest-card__tag">&#128337; {result.point.hours}</span>
+                  <span className="nearest-card__tag">&#128337; {label(result.point.hours)}</span>
                   <span className="nearest-card__tag">{result.point.agent}</span>
                 </span>
                 <span className="nearest-card__footer">
-                  <span className="nearest-card__cta">Lihat di peta &amp; detail &rarr;</span>
+                  <span className="nearest-card__cta">{t('modal.cta')} &rarr;</span>
                 </span>
               </span>
             </button>
@@ -119,8 +121,7 @@ export function ResultsModal({
 
           {results.length > MAX_RENDERED && (
             <div className="nearest-modal__more">
-              Menampilkan {MAX_RENDERED} terdekat dari {results.length.toLocaleString('id-ID')} hasil.
-              Perkecil radius untuk hasil yang lebih spesifik.
+              {t('modal.more', { shown: MAX_RENDERED, total: num(results.length) })}
             </div>
           )}
         </div>

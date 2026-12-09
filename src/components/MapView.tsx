@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet.markercluster'
 import { dropPoints } from '../data/dropPoints'
+import { useI18n, type I18n } from '../i18n/i18n'
 import type { DropPoint } from '../types/dropPoint'
 import type { LatLng } from '../lib/geo'
 import type { MapStyle } from '../lib/mapStyles'
@@ -72,52 +73,56 @@ const RANK_RING_VAR = ['var(--gold)', 'var(--silver)', 'var(--bronze)']
 const PIN_PATH =
   'M14 1C6.8 1 1 6.8 1 14c0 9.2 10.2 14.6 12.2 22.2a.85.85 0 0 0 1.6 0C16.8 28.6 27 23.2 27 14 27 6.8 21.2 1 14 1z'
 
+// The basemap is always light, so markers keep the light-theme colours in both themes.
+const BUBBLE_COLOR: Record<string, string> = {
+  Franchise: '#e11d3c',
+  Agent: '#1f3864',
+  'TC Agent': '#c98a0c',
+  Mitra: '#0e8f6e',
+}
+
+/** One drop point: a small dot in its model colour. The icon box is larger than the dot so it is easy to tap. */
 function pointIcon(model: string) {
-  const color = MODEL_COLOR_VAR[model] ?? 'var(--muted)'
+  const color = BUBBLE_COLOR[model] ?? '#6b7280'
   return L.divIcon({
-    className: '',
-    html: `<svg class="dp-pin" style="--pin:${color}" viewBox="0 0 28 38" aria-hidden="true"><path class="dp-pin__body" d="${PIN_PATH}"/><path class="dp-pin__box" d="M8 8.6h12v3.2H8zM8.9 12.7h10.2v6.9H8.9z"/><path class="dp-pin__tape" d="M12 14.3h4v1.4h-4z"/></svg>`,
-    iconSize: [28, 38],
-    iconAnchor: [14, 37],
-    popupAnchor: [0, -34],
+    className: 'dp-dot-icon',
+    html: `<span class="dp-dot" style="--c:${color}"></span>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    popupAnchor: [0, -10],
   })
 }
 
 /** Business model per marker, so a cluster can show the mix it contains. */
 const markerModel = new WeakMap<L.Marker, string>()
 
-/** A disc that grows with the count, ringed by the share of each business model. */
+/** Translates the model names in cluster tooltips; updated when the language changes. */
+let clusterLabel: (model: string) => string = (model) => model
+
+/**
+ * A bubble whose area grows with the number of drop points inside, filled with the
+ * colour of the model most of them belong to. The tooltip gives the full mix.
+ */
 function clusterIcon(cluster: L.MarkerCluster) {
   const count = cluster.getChildCount()
-  const size = Math.round(Math.min(66, 36 + 12 * Math.log10(count)))
+  const scale = isMobileViewport() ? 0.9 : 1
+  const size = Math.round(Math.min(74, 28 + 15 * Math.log10(count)) * scale)
 
   const tally = new Map<string, number>()
   for (const marker of cluster.getAllChildMarkers()) {
     const model = markerModel.get(marker) ?? ''
     tally.set(model, (tally.get(model) ?? 0) + 1)
   }
-  const mix = Object.keys(MODEL_COLOR_VAR)
+  const mix = Object.keys(BUBBLE_COLOR)
     .filter((model) => tally.has(model))
     .map((model) => ({ model, count: tally.get(model)! }))
+    .sort((x, y) => y.count - x.count)
+  const color = mix.length ? BUBBLE_COLOR[mix[0].model] : '#6b7280'
 
-  const center = size / 2
-  const radius = center - 5
-  const gap = mix.length > 1 ? 2.5 : 0
-  let start = 0
-  const segments = mix
-    .map(({ model, count: n }) => {
-      const share = (n / count) * 100
-      const length = Math.max(share - gap, 0.5)
-      const segment = `<circle class="dp-cluster__segment" style="stroke:${MODEL_COLOR_VAR[model]}" cx="${center}" cy="${center}" r="${radius}" pathLength="100" stroke-dasharray="${length} ${100 - length}" stroke-dashoffset="${-(start + gap / 2)}"/>`
-      start += share
-      return segment
-    })
-    .join('')
-
-  const summary = mix.map(({ model, count: n }) => `${n} ${model}`).join(', ')
+  const summary = mix.map(({ model, count: n }) => `${n} ${clusterLabel(model)}`).join(', ')
   return L.divIcon({
     className: 'dp-cluster',
-    html: `<div class="dp-cluster__disc" title="${summary}"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true">${segments}</svg><span style="font-size:${Math.round(size * 0.24 + 3)}px">${count}</span></div>`,
+    html: `<div class="dp-bubble" style="--c:${color};--s:${size}px;font-size:${Math.round(9 + size * 0.18)}px" title="${summary}"><span>${count}</span></div>`,
     iconSize: [size, size],
   })
 }
@@ -160,19 +165,19 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;')
 }
 
-function popupHtml(point: DropPoint): string {
+function popupHtml(point: DropPoint, { t, label }: I18n): string {
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${point.lat},${point.lng}`
   return `
     <div class="dp-popup">
-      <span class="dp-popup__badge" style="background:${MODEL_COLOR_VAR[point.model] ?? 'var(--muted)'}">${escapeHtml(point.model)}</span>
+      <span class="dp-popup__badge" style="background:${MODEL_COLOR_VAR[point.model] ?? 'var(--muted)'}">${escapeHtml(label(point.model))}</span>
       <div class="dp-popup__title">${escapeHtml(point.name)}</div>
-      <div class="dp-popup__row"><span>Kode</span><strong>${escapeHtml(point.id)}</strong></div>
-      <div class="dp-popup__row"><span>Hub</span><strong>${escapeHtml(point.hub)}</strong></div>
-      <div class="dp-popup__row"><span>Provinsi</span><strong>${escapeHtml(point.province)}</strong></div>
+      <div class="dp-popup__row"><span>${t('popup.code')}</span><strong>${escapeHtml(point.id)}</strong></div>
+      <div class="dp-popup__row"><span>${t('popup.hub')}</span><strong>${escapeHtml(point.hub)}</strong></div>
+      <div class="dp-popup__row"><span>${t('popup.province')}</span><strong>${escapeHtml(point.province)}</strong></div>
       <div class="dp-popup__address">${escapeHtml(point.address)}</div>
-      <div class="dp-popup__row"><span>Fungsi</span><strong>${escapeHtml(point.fungsi)}</strong></div>
-      <div class="dp-popup__row"><span>Jam</span><strong>${escapeHtml(point.hours)}</strong></div>
-      <a class="dp-popup__link" target="_blank" rel="noopener noreferrer" href="${mapsUrl}">Buka di Google Maps</a>
+      <div class="dp-popup__row"><span>${t('popup.fungsi')}</span><strong>${escapeHtml(label(point.fungsi))}</strong></div>
+      <div class="dp-popup__row"><span>${t('popup.hours')}</span><strong>${escapeHtml(label(point.hours))}</strong></div>
+      <a class="dp-popup__link" target="_blank" rel="noopener noreferrer" href="${mapsUrl}">${escapeHtml(t('popup.openMaps'))}</a>
     </div>
   `
 }
@@ -185,6 +190,7 @@ interface ClusterLayerProps {
 
 function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerProps) {
   const map = useMap()
+  const i18n = useI18n()
   const clusterRef = useRef<L.MarkerClusterGroup | null>(null)
   const markersById = useRef<Map<string, L.Marker>>(new Map())
   const highlightGroupRef = useRef<L.LayerGroup | null>(null)
@@ -221,12 +227,13 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
     const markers = points.map((point) => {
       const marker = L.marker([point.lat, point.lng], { icon: pointIcon(point.model) })
       markerModel.set(marker, point.model)
-      marker.bindPopup(popupHtml(point), popupOptions())
+      marker.bindPopup(popupHtml(point, i18n), popupOptions())
       markersById.current.set(point.key, marker)
       return marker
     })
+    clusterLabel = i18n.label
     cluster.addLayers(markers)
-  }, [points])
+  }, [points, i18n])
 
   useEffect(() => {
     const group = highlightGroupRef.current
@@ -237,11 +244,11 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
 
     highlightPoints.forEach((point, rank) => {
       const marker = L.marker([point.lat, point.lng], { icon: highlightIcon(rank), zIndexOffset: 1000 })
-      marker.bindPopup(popupHtml(point), popupOptions())
+      marker.bindPopup(popupHtml(point, i18n), popupOptions())
       marker.addTo(group)
       highlightMarkersById.current.set(point.key, marker)
     })
-  }, [highlightPoints])
+  }, [highlightPoints, i18n])
 
   useEffect(() => {
     controllerRef.current = {
@@ -336,6 +343,8 @@ function ZoomTone() {
 
 function UserLocationLayer({ location }: { location: LatLng | null }) {
   const map = useMap()
+  const { t } = useI18n()
+  const youLabel = t('map.you')
   const markerRef = useRef<L.Marker | null>(null)
 
   useEffect(() => {
@@ -348,13 +357,17 @@ function UserLocationLayer({ location }: { location: LatLng | null }) {
     }
     if (!markerRef.current) {
       markerRef.current = L.marker([location.lat, location.lng], { icon: userIcon() })
-        .bindPopup('Lokasi Anda', popupOptions())
+        .bindPopup(youLabel, popupOptions())
         .addTo(map)
     } else {
       markerRef.current.setLatLng([location.lat, location.lng])
     }
     map.flyTo([location.lat, location.lng], 15)
-  }, [location, map])
+  }, [location, map]) // eslint-disable-line react-hooks/exhaustive-deps -- the label is kept current below, not by re-flying the map
+
+  useEffect(() => {
+    markerRef.current?.setPopupContent(youLabel)
+  }, [youLabel])
 
   useEffect(
     () => () => {
