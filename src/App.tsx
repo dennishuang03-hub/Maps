@@ -228,6 +228,23 @@ function App() {
 
   const closeSidebar = useCallback(() => setSidebarOpen(false), [])
 
+  // Pinch on a trackpad (and Ctrl + wheel) normally zooms the whole page, which shrinks or
+  // enlarges the sidebar. Over the map Leaflet already turns it into a map zoom; everywhere
+  // else we stop it, so the layout keeps its size. Ctrl +/- from the keyboard still works.
+  useEffect(() => {
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey) event.preventDefault()
+    }
+    // Safari on Mac and iOS reports pinches as gesture events instead.
+    const onGesture = (event: Event) => event.preventDefault()
+    window.addEventListener('wheel', onWheel, { passive: false })
+    document.addEventListener('gesturestart', onGesture)
+    return () => {
+      window.removeEventListener('wheel', onWheel)
+      document.removeEventListener('gesturestart', onGesture)
+    }
+  }, [])
+
   // Escape closes the mobile drawer, like any other overlay.
   useEffect(() => {
     if (!sidebarOpen) return

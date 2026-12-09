@@ -87,9 +87,9 @@ function pointIcon(model: string) {
   return L.divIcon({
     className: 'dp-dot-icon',
     html: `<span class="dp-dot" style="--c:${color}"></span>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-    popupAnchor: [0, -10],
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+    popupAnchor: [0, -9],
   })
 }
 
@@ -106,7 +106,7 @@ let clusterLabel: (model: string) => string = (model) => model
 function clusterIcon(cluster: L.MarkerCluster) {
   const count = cluster.getChildCount()
   const scale = isMobileViewport() ? 0.9 : 1
-  const size = Math.round(Math.min(74, 28 + 15 * Math.log10(count)) * scale)
+  const size = Math.round(Math.min(54, 22 + 11 * Math.log10(count)) * scale)
 
   const tally = new Map<string, number>()
   for (const marker of cluster.getAllChildMarkers()) {
@@ -122,7 +122,7 @@ function clusterIcon(cluster: L.MarkerCluster) {
   const summary = mix.map(({ model, count: n }) => `${n} ${clusterLabel(model)}`).join(', ')
   return L.divIcon({
     className: 'dp-cluster',
-    html: `<div class="dp-bubble" style="--c:${color};--s:${size}px;font-size:${Math.round(9 + size * 0.18)}px" title="${summary}"><span>${count}</span></div>`,
+    html: `<div class="dp-bubble" style="--c:${color};--s:${size}px;font-size:${Math.round(8 + size * 0.19)}px" title="${summary}"><span>${count}</span></div>`,
     iconSize: [size, size],
   })
 }
