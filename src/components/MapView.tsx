@@ -484,6 +484,9 @@ export function MapView({
       boundsOptions={overviewOptions()}
       className="map-view"
       zoomControl={false}
+      // Quarter steps let the overview fit Indonesia snugly instead of jumping a
+      // whole level out; buttons and the wheel still move a full level.
+      zoomSnap={0.25}
     >
       <TileLayer
         key={mapStyle.id}

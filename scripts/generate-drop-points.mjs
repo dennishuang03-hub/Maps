@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isGoogleMapsLink, locate, resolvePins } from './google-pins.mjs';
+import { distanceToProvinceKm, provinceAt } from './province-lookup.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Read-only input: this script never writes to the workbook.
@@ -29,22 +30,64 @@ const COL = {
 
 // Agents to publish. Rows for any agent not listed here are skipped, so a new
 // agent added to the workbook only appears once it is added here too.
+//
+// `provinces` lists every province the agent serves. With one, every row gets it.
+// With several, each row takes the province its map position falls in, limited to
+// that list, so a point on a border can never land in an unrelated province.
 const AGENTS = {
-  AGENT01: { hub: 'Aceh', province: 'Aceh' },
-  AGENT02: { hub: 'Medan', province: 'Sumatera Utara' },
-  AGENT03: { hub: 'Rantau', province: 'Sumatera Utara' },
-  AGENT14: { hub: 'Bogor', province: 'Jawa Barat' },
-  AGENT17: { hub: 'Semarang', province: 'Jawa Tengah' },
-  AGENT19: { hub: 'Surabaya', province: 'Jawa Timur' },
-  AGENT21: { hub: 'Bali', province: baliNusaProvince },
+  AGENT01: { hub: 'Aceh', provinces: ['Aceh'] },
+  AGENT02: { hub: 'Medan', provinces: ['Sumatera Utara'] },
+  AGENT03: { hub: 'Rantau', provinces: ['Sumatera Utara'] },
+  AGENT04: { hub: 'Pekanbaru', provinces: ['Riau'] },
+  AGENT05: { hub: 'Batam', provinces: ['Kepulauan Riau'] },
+  AGENT06: { hub: 'Padang', provinces: ['Sumatera Barat'] },
+  AGENT07: { hub: 'Jambi', provinces: ['Jambi'] },
+  AGENT08: { hub: 'Palembang', provinces: ['Sumatera Selatan', 'Kepulauan Bangka Belitung'] },
+  AGENT09: { hub: 'Bengkulu', provinces: ['Bengkulu', 'Sumatera Selatan'] },
+  AGENT10: { hub: 'Lampung', provinces: ['Lampung'] },
+  AGENT14: { hub: 'Bogor', provinces: ['Jawa Barat'] },
+  AGENT15: { hub: 'Depok', provinces: ['Jawa Barat'] },
+  AGENT16: { hub: 'Bandung', provinces: ['Jawa Barat'] },
+  AGENT17: { hub: 'Semarang', provinces: ['Jawa Tengah'] },
+  AGENT18: { hub: 'Yogyakarta', provinces: ['Jawa Tengah', 'DI Yogyakarta'] },
+  AGENT19: { hub: 'Surabaya', provinces: ['Jawa Timur'] },
+  AGENT21: { hub: 'Bali', provinces: ['Bali', 'Nusa Tenggara Barat', 'Nusa Tenggara Timur'] },
+  AGENT22: { hub: 'Makassar', provinces: ['Sulawesi Selatan', 'Sulawesi Tenggara', 'Sulawesi Barat'] },
+  AGENT23: {
+    hub: 'Manado',
+    provinces: ['Sulawesi Utara', 'Sulawesi Tengah', 'Gorontalo', 'Maluku', 'Maluku Utara'],
+  },
+  AGENT25: { hub: 'Palangka Raya', provinces: ['Kalimantan Tengah'] },
+  AGENT26: { hub: 'Pontianak', provinces: ['Kalimantan Barat'] },
+  AGENT27: { hub: 'Balikpapan', provinces: ['Kalimantan Timur', 'Kalimantan Selatan', 'Kalimantan Utara'] },
+  AGENT28: {
+    hub: 'Jayapura',
+    provinces: ['Papua', 'Papua Barat', 'Papua Barat Daya', 'Papua Tengah', 'Papua Selatan', 'Papua Pegunungan'],
+  },
 };
 
-/** AGENT21 spans three provinces, which its coordinates separate cleanly. */
-function baliNusaProvince({ lat, lng }) {
-  if (lng < 115.8) return 'Bali';
-  // Sumba lies south of Sumbawa at the same longitude.
-  if (lng < 119.4 && lat > -9.2) return 'Nusa Tenggara Barat';
-  return 'Nusa Tenggara Timur';
+// The boundary file is coarse along some borders. A point this close to a
+// province that its address names is taken to be in that province.
+const BORDER_KM = 15;
+
+/**
+ * The province a row belongs to: the agent's province that contains, or is
+ * nearest to, the map position. Near a border the address decides, because the
+ * outline there is not exact; elsewhere the position wins, as addresses
+ * sometimes name the wrong province.
+ */
+function provinceFor(agent, position, address) {
+  const { provinces } = AGENTS[agent];
+  if (provinces.length === 1) return provinces[0];
+  const found = provinceAt(position, address, provinces);
+  const text = address.toUpperCase();
+  const named = provinces.filter((name) => new RegExp(`(^|[^A-Z])${name.toUpperCase()}([^A-Z]|$)`).test(text));
+  // "Papua Barat Daya" also contains "Papua Barat" and "Papua": take the longest.
+  const best = named.sort((x, y) => y.length - x.length)[0];
+  if (best && best !== found && !best.startsWith('Papua') && distanceToProvinceKm(position, best) < BORDER_KM) {
+    return best;
+  }
+  return found;
 }
 
 // The workbook spells the same function several ways; map onto the filter values.
@@ -60,14 +103,25 @@ const FUNGSI = {
   'DP INCOMING': 'Pickup Delivery',
   'DP OUTGOING': 'Pickup',
   'Drop Off': 'Pickup',
+  'Drop Off + Delivery': 'Pickup Delivery',
+  'Delivery Only': 'Delivery',
+  // Already in filter form.
+  'Pickup Delivery': 'Pickup Delivery',
+  Pickup: 'Pickup',
+  'Transit Centre': 'Transit Centre',
 };
+
+// Rows marked closed are left off the map.
+const CLOSED = new Set(['TUTUP']);
 
 const MODEL = {
   FRANCHISE: 'Franchise',
   AGENT: 'Agent',
   MITRA: 'Mitra',
-  // Some Aceh rows carry the agent code in the business model column.
+  FRENCHISE: 'Franchise',
+  // Some rows carry the agent code in the business model column.
   AGENT01: 'Agent',
+  AGENT22: 'Agent',
 };
 
 // Rows whose Google link is wrong or disputed: the workbook coordinate is used
@@ -144,6 +198,51 @@ function formatHours(value) {
   return ranges.map(([, h1, m1, h2, m2]) => `${h1}:${m1} – ${h2}:${m2}`).join(', ');
 }
 
+const inIndonesia = ({ lat, lng }) => lat > -11.5 && lat < 6.5 && lng > 94 && lng < 141.5;
+
+/**
+ * The workbook coordinate, read as-is. Some rows have latitude and longitude in
+ * each other's columns, or lost their decimal point ("-6392518"); those are put
+ * right here without touching the workbook. Anything else unusable gives null.
+ */
+function excelCoordinate(row, rowNumber, id, agent) {
+  const address = cellText(row.getCell(COL.alamat)).toUpperCase();
+  const lat = parseFloat(cellValue(row.getCell(COL.latitude)));
+  const lng = parseFloat(cellValue(row.getCell(COL.longitude)));
+  if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+  // A repaired coordinate must land where the agent works, or it is only a guess.
+  const plausible = (point) => AGENTS[agent].provinces.includes(provinceAt(point));
+  // A latitude that lost its minus sign puts a southern point north of the equator.
+  const unsigned = (point) => (plausible(point) ? point : plausible({ ...point, lat: -point.lat }) ? { ...point, lat: -point.lat } : null);
+  // The same, when the address names the agent's province the negated latitude lands in.
+  const named = AGENTS[agent].provinces.filter((name) => address.includes(name.toUpperCase()));
+  const matchesAddress = (point) => named.includes(provinceAt(point));
+  if (inIndonesia({ lat, lng })) {
+    if (named.length && !matchesAddress({ lat, lng }) && matchesAddress({ lat: -lat, lng })) {
+      console.log(`Row ${rowNumber} ${id}: latitude ${lat} read as ${-lat}, as the address says ${named.join('/')}`);
+      return { lat: -lat, lng };
+    }
+    const flipped = !plausible({ lat, lng }) && unsigned({ lat, lng });
+    if (flipped && flipped.lat !== lat) {
+      console.log(`Row ${rowNumber} ${id}: latitude ${lat} read as ${flipped.lat}`);
+      return flipped;
+    }
+    return { lat, lng };
+  }
+  const swapped = { lat: lng, lng: lat };
+  if (inIndonesia(swapped) && plausible(swapped)) return swapped;
+  // Shift a lost decimal point back until the value is a plausible coordinate.
+  const rescale = (value, min, max) => {
+    let v = value;
+    while (!(v > min && v < max) && Math.abs(v) >= Math.max(-min, max)) v /= 10;
+    return v > min && v < max ? Number(v.toFixed(7)) : null;
+  };
+  const fixed = { lat: rescale(lat, -11.5, 6.5), lng: rescale(lng, 94, 141.5) };
+  if (fixed.lat !== null && fixed.lng !== null && unsigned(fixed)) return unsigned(fixed);
+  console.log(`Row ${rowNumber} ${id}: workbook coordinate ${lat}, ${lng} is not in Indonesia`);
+  return null;
+}
+
 function lookup(table, value, label, rowNumber) {
   const mapped = table[value];
   if (!mapped) throw new Error(`Row ${rowNumber}: unknown ${label} "${value}"`);
@@ -170,10 +269,8 @@ async function main() {
       return;
     }
 
-    const lat = parseFloat(cellValue(row.getCell(COL.latitude)));
-    const lng = parseFloat(cellValue(row.getCell(COL.longitude)));
-    if (Number.isNaN(lat) || Number.isNaN(lng)) {
-      console.log(`Skipped row ${rowNumber} ${id}: no coordinate`);
+    if (CLOSED.has(cellText(row.getCell(COL.fungsiDp)))) {
+      console.log(`Skipped row ${rowNumber} ${id}: marked closed`);
       return;
     }
 
@@ -182,8 +279,7 @@ async function main() {
       rowNumber,
       id,
       agent,
-      lat,
-      lng,
+      excel: excelCoordinate(row, rowNumber, id, agent),
       link: cellLink(row.getCell(COL.mapsLink)),
     });
   });
@@ -198,18 +294,38 @@ async function main() {
     isGoogleMapsLink(r.link) && !USE_EXCEL_COORDINATE.has(`${r.id} ${r.link}`);
   const pins = await resolvePins(rows.filter(followsGoogle).map((r) => r.link), PIN_CACHE);
 
+  // A Plus Code only pins a point within a one-degree square, so it is decoded near
+  // the row's own coordinate, or near the middle of the agent's area without one.
+  const median = (values) => values.sort((x, y) => x - y)[Math.floor(values.length / 2)];
+  const agentCentre = {};
+  for (const agent of new Set(rows.map((r) => r.agent))) {
+    const known = rows.filter((r) => r.agent === agent && r.excel);
+    agentCentre[agent] = {
+      lat: median(known.map((r) => r.excel.lat)),
+      lng: median(known.map((r) => r.excel.lng)),
+    };
+  }
+
   const usedKeys = new Set();
   let fromGoogle = 0;
   let wrongSharedLinks = 0;
-  const points = rows.map(({ row, rowNumber, id, agent, lat, lng, link }) => {
-    const excel = { lat, lng };
-    let pin = followsGoogle({ id, link }) ? locate(pins[link], excel) : null;
-    if (pin && linkUses.get(link) > 1 && distanceKm(pin, excel) > SHARED_LINK_TOLERANCE_KM) {
+  const points = [];
+  for (const { row, rowNumber, id, agent, excel, link } of rows) {
+    let pin = followsGoogle({ id, link }) ? locate(pins[link], excel ?? agentCentre[agent]) : null;
+    // (A workbook latitude missing its minus sign still counts as agreeing.)
+    const agrees = (p) =>
+      distanceKm(p, excel) <= SHARED_LINK_TOLERANCE_KM ||
+      distanceKm(p, { lat: -excel.lat, lng: excel.lng }) <= SHARED_LINK_TOLERANCE_KM;
+    if (pin && excel && linkUses.get(link) > 1 && !agrees(pin)) {
       pin = null;
       wrongSharedLinks += 1;
     }
     if (pin) fromGoogle += 1;
     const position = pin ?? excel;
+    if (!position) {
+      console.log(`Skipped row ${rowNumber} ${id}: no usable coordinate or Google Maps link`);
+      continue;
+    }
 
     const name = cleanName(cellText(row.getCell(COL.namaDp)));
     // A few codes appear on more than one row, so the code alone cannot identify
@@ -217,22 +333,22 @@ async function main() {
     const key = usedKeys.has(id) ? `${id}-${rowNumber}` : id;
     usedKeys.add(key);
 
-    const { hub, province } = AGENTS[agent];
-    return {
+    const address = cellText(row.getCell(COL.alamat));
+    points.push({
       key,
       id,
       name,
-      hub,
-      province: typeof province === 'function' ? province(position) : province,
+      hub: AGENTS[agent].hub,
+      province: provinceFor(agent, position, address),
       model: lookup(MODEL, cellText(row.getCell(COL.modelBisnis)).toUpperCase(), 'model', rowNumber),
       fungsi: lookup(FUNGSI, cellText(row.getCell(COL.fungsiDp)), 'fungsi', rowNumber),
       agent,
-      address: cellText(row.getCell(COL.alamat)),
+      address,
       lat: position.lat,
       lng: position.lng,
       hours: formatHours(cellText(row.getCell(COL.jamOperasional))),
-    };
-  });
+    });
+  }
 
   await writeFile(OUT_JSON, JSON.stringify(points), 'utf-8');
   console.log(

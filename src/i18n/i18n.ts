@@ -120,6 +120,7 @@ const VALUE_LABELS: Record<string, Record<Lang, string>> = {
   'Pickup Delivery': { id: 'Pickup Delivery', zh: '揽件 + 派件' },
   Pickup: { id: 'Pickup', zh: '揽件' },
   Delivery: { id: 'Delivery', zh: '派件' },
+  'Transit Centre': { id: 'Transit Centre', zh: '转运中心' },
   'Tidak tersedia': MESSAGES['hours.none'],
 }
 

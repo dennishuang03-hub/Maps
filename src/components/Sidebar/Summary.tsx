@@ -46,7 +46,7 @@ export function Summary({ points, total }: SummaryProps) {
             <span className="summary__swatch" style={{ background: m.color }} />
             <span className="summary__label">{label(m.model)}</span>
             <span className="summary__count">{num(m.count)}</span>
-            <span className="summary__pct">{Math.round(share(m.count))}%</span>
+            <span className="summary__pct">{share(m.count) > 0 && share(m.count) < 1 ? '<1' : Math.round(share(m.count))}%</span>
           </li>
         ))}
       </ul>
