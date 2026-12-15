@@ -45,6 +45,8 @@ const AGENTS = {
   AGENT08: { hub: 'Palembang', provinces: ['Sumatera Selatan', 'Kepulauan Bangka Belitung'] },
   AGENT09: { hub: 'Bengkulu', provinces: ['Bengkulu', 'Sumatera Selatan'] },
   AGENT10: { hub: 'Lampung', provinces: ['Lampung'] },
+  AGENT12: { hub: 'Tangerang', provinces: ['Banten'] },
+  AGENT13: { hub: 'Bekasi', provinces: ['Jawa Barat'] },
   AGENT14: { hub: 'Bogor', provinces: ['Jawa Barat'] },
   AGENT15: { hub: 'Depok', provinces: ['Jawa Barat'] },
   AGENT16: { hub: 'Bandung', provinces: ['Jawa Barat'] },
@@ -60,6 +62,7 @@ const AGENTS = {
   AGENT25: { hub: 'Palangka Raya', provinces: ['Kalimantan Tengah'] },
   AGENT26: { hub: 'Pontianak', provinces: ['Kalimantan Barat'] },
   AGENT27: { hub: 'Balikpapan', provinces: ['Kalimantan Timur', 'Kalimantan Selatan', 'Kalimantan Utara'] },
+  AGENT40: { hub: 'Jakarta', provinces: ['DKI Jakarta'] },
   AGENT28: {
     hub: 'Jayapura',
     provinces: ['Papua', 'Papua Barat', 'Papua Barat Daya', 'Papua Tengah', 'Papua Selatan', 'Papua Pegunungan'],
@@ -183,19 +186,45 @@ function cellText(cell) {
 /** The URL a link cell opens, which is not always the text it displays. */
 function cellLink(cell) {
   const formula = cell.value?.formula?.match(/HYPERLINK\("([^"]+)"/i)?.[1];
-  return (formula ?? cell.hyperlink ?? cellText(cell)).trim();
+  // A full stop typed after a pasted link is not part of it.
+  return (formula ?? cell.hyperlink ?? cellText(cell)).trim().replace(/[.,;]+$/, '');
 }
 
 function cleanName(value) {
   return value.replace(/_/g, ' ').trim();
 }
 
-/** Every spelling in the workbook ("08.00-20.00 WIB", "07:30:00--19:00:00") to "08:00 – 20:00". */
+// One clock time: "08.00", "07:30:00", "20-00", "9.00 pm", "8 pagi", "17.00 PM".
+const TIME = String.raw`(\d{1,2})(?:[.:,\s-](\d{2}))?(?::\d{2})?\s*(am|pm|pagi|siang|sore|malam)?`;
+const RANGE = new RegExp(String.raw`${TIME}\s*(?:--?|–|—|s\/d|sampai)\s*${TIME}`, 'gi');
+
+function clock(hours, minutes, suffix) {
+  let h = Number(hours);
+  const marker = suffix?.toLowerCase();
+  if ((marker === 'pm' || marker === 'sore' || marker === 'malam') && h < 12) h += 12;
+  if (marker === 'siang' && h < 11) h += 12;
+  if (marker === 'am' && h === 12) h = 0;
+  return `${String(h).padStart(2, '0')}:${minutes ?? '00'}`;
+}
+
+/**
+ * Every spelling in the workbook to one form: "08.00-20.00 WIB" and
+ * "08.00 AM - 17.00 PM" become "08:00 – 20:00" and "08:00 – 17:00"; "24 Jam" becomes
+ * "24 jam"; "Pickup 08.00 am–9.00 pm / Delivery 24 Jam" keeps its labels.
+ */
 function formatHours(value) {
-  const time = String.raw`(\d{2})[.:,](\d{2})(?::\d{2})?`;
-  const ranges = [...value.matchAll(new RegExp(String.raw`${time}\s*--?\s*${time}`, 'g'))];
-  if (ranges.length === 0) return 'Tidak tersedia';
-  return ranges.map(([, h1, m1, h2, m2]) => `${h1}:${m1} – ${h2}:${m2}`).join(', ');
+  const parts = [];
+  for (const line of value.split(/\n|;/)) {
+    const label = line.match(/^\s*([A-Za-z][A-Za-z ]*?)\s+(?=\d)/)?.[1];
+    const prefix = label && !/^(jam|buka)$/i.test(label) ? `${label} ` : '';
+    const ranges = [...line.matchAll(RANGE)].filter(([, h1, m1, s1, h2, m2, s2]) => (m1 || s1) && (m2 || s2));
+    if (ranges.length) {
+      for (const [, h1, m1, s1, h2, m2, s2] of ranges) parts.push(`${prefix}${clock(h1, m1, s1)} – ${clock(h2, m2, s2)}`);
+    } else if (/24\s*jam/i.test(line)) {
+      parts.push(`${prefix}24 jam`);
+    }
+  }
+  return parts.length ? parts.join(', ') : 'Tidak tersedia';
 }
 
 const inIndonesia = ({ lat, lng }) => lat > -11.5 && lat < 6.5 && lng > 94 && lng < 141.5;
