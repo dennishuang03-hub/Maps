@@ -1,5 +1,6 @@
 export interface UrlState {
   q: string
+  region: string
   province: string
   model: string
   fungsi: string
@@ -20,6 +21,7 @@ export interface UrlState {
 
 const EMPTY: UrlState = {
   q: '',
+  region: '',
   province: '',
   model: '',
   fungsi: '',
@@ -46,6 +48,7 @@ export function readUrlState(): UrlState {
   const p = new URLSearchParams(window.location.search)
   return {
     q: p.get('q') ?? '',
+    region: p.get('region') ?? '',
     province: p.get('prov') ?? '',
     model: p.get('model') ?? '',
     fungsi: p.get('fungsi') ?? '',
@@ -74,6 +77,7 @@ export function writeUrlState(state: Partial<UrlState>): void {
   }
 
   put('q', state.q)
+  put('region', state.region)
   put('prov', state.province)
   put('model', state.model)
   put('fungsi', state.fungsi)

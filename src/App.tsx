@@ -9,6 +9,7 @@ import { dropPoints } from './data/dropPoints'
 import { useDropPointFilters } from './hooks/useDropPointFilters'
 import type { GeocodeResult } from './lib/geocode'
 import { haversineDistanceKm, type LatLng } from './lib/geo'
+import { regionHasAgent } from './lib/regions'
 import { DEFAULT_STYLE, resolveMapStyle } from './lib/mapStyles'
 import { useI18n, type MessageKey } from './i18n/i18n'
 import { readUrlState, writeUrlState } from './lib/urlState'
@@ -115,6 +116,7 @@ function App() {
 
   const filters = useDropPointFilters(userLocation, {
     search: initialUrl.q,
+    region: initialUrl.region,
     province: initialUrl.province,
     model: initialUrl.model,
     fungsi: initialUrl.fungsi,
@@ -178,6 +180,7 @@ function App() {
   useEffect(() => {
     writeUrlState({
       q: filters.search,
+      region: filters.region,
       province: filters.province,
       model: filters.model,
       fungsi: filters.fungsi,
@@ -194,6 +197,7 @@ function App() {
     })
   }, [
     filters.search,
+    filters.region,
     filters.province,
     filters.model,
     filters.fungsi,
@@ -203,6 +207,17 @@ function App() {
     mapStyleId,
     lang,
   ])
+
+  // Choosing a region frames it on the map; clearing it goes back to the whole country.
+  const lastRegion = useRef(filters.region)
+  useEffect(() => {
+    if (lastRegion.current === filters.region) return
+    lastRegion.current = filters.region
+    if (filters.region) {
+      const region = filters.region
+      controllerRef.current?.fitPoints(dropPoints.filter((d) => regionHasAgent(region, d.agent)))
+    } else controllerRef.current?.resetView()
+  }, [filters.region])
 
   const requestLocation = useCallback((onSuccess: (loc: LatLng) => void) => {
     if (!('geolocation' in navigator)) {
@@ -395,7 +410,11 @@ function App() {
 
       <div className="map-wrap">
         <div className="map-topbar">
-          <div className="updated-chip">{t('app.chip', { n: resultCountLabel })}</div>
+          <div className="updated-chip">
+            {filters.region
+              ? t('app.chipRegion', { region: filters.region, n: resultCountLabel })
+              : t('app.chip', { n: resultCountLabel })}
+          </div>
         </div>
 
         <div className="map-search-dock">

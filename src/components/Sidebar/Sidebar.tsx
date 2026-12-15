@@ -40,6 +40,9 @@ export function Sidebar({
 }: SidebarProps) {
   const { t, label } = useI18n()
   const {
+    region,
+    setRegion,
+    regions,
     province,
     setProvince,
     model,
@@ -87,6 +90,14 @@ export function Sidebar({
           )}
         </div>
         <div className="filters-group">
+          <FilterSelect
+            label={t('filter.region')}
+            value={region}
+            options={regions}
+            optionLabel={label}
+            allLabel={t('filter.regionAll')}
+            onChange={withExit(setRegion)}
+          />
           <FilterSelect
             label={t('filter.province')}
             value={province}

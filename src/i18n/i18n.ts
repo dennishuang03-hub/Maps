@@ -23,6 +23,8 @@ const MESSAGES = {
 
   'filter.heading': { id: 'Filter', zh: '筛选' },
   'filter.reset': { id: 'Reset', zh: '重置' },
+  'filter.region': { id: 'Wilayah', zh: '区域' },
+  'filter.regionAll': { id: 'Semua wilayah', zh: '所有区域' },
   'filter.province': { id: 'Provinsi', zh: '省份' },
   'filter.provinceAll': { id: 'Semua provinsi', zh: '所有省' },
   'filter.model': { id: 'Model bisnis', zh: '加盟/直营' },
@@ -47,6 +49,7 @@ const MESSAGES = {
   'results.empty': { id: 'Tidak ada Drop Point yang cocok dengan filter ini.', zh: '没有符合筛选条件的网点。' },
 
   'app.chip': { id: 'Nasional · {n} titik', zh: '全国 · {n} 个网点' },
+  'app.chipRegion': { id: '{region} · {n} titik', zh: '{region} · {n} 个网点' },
   'app.menu': { id: 'Buka daftar Drop Point', zh: '打开网点列表' },
   'app.closeMenu': { id: 'Tutup panel', zh: '关闭面板' },
   'app.recenter': { id: 'Kembali ke tampilan semua titik', zh: '显示所有网点' },
@@ -121,6 +124,8 @@ const VALUE_LABELS: Record<string, Record<Lang, string>> = {
   Pickup: { id: 'Pickup', zh: '揽件' },
   Delivery: { id: 'Delivery', zh: '派件' },
   'Transit Centre': { id: 'Transit Centre', zh: '转运中心' },
+  SUMBAGUT: { id: 'SUMBAGUT', zh: 'SUMBAGUT（北苏门答腊）' },
+  JABODETABEK: { id: 'JABODETABEK', zh: 'JABODETABEK（大雅加达）' },
   'Tidak tersedia': MESSAGES['hours.none'],
 }
 
