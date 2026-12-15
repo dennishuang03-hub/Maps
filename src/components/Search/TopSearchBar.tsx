@@ -48,6 +48,7 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
   const [activeIndex, setActiveIndex] = useState(-1)
 
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const inputRef = useRef<HTMLInputElement | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Tracks the last value *we* pushed via onChange, so the sync below can
@@ -164,6 +165,8 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
       pushChange('')
       onSelectPlace(item.place)
     }
+    // Put the phone keyboard away so the map and popup get the whole screen.
+    inputRef.current?.blur()
     // The place list is kept, not cleared: after leaving discovery mode the
     // user can re-open the box and tap the same place to get the 3 nearest
     // DP/CP back without retyping.
@@ -194,7 +197,9 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
           &#128269;
         </span>
         <input
-          type="text"
+          ref={inputRef}
+          type="search"
+          enterKeyHint="search"
           value={text}
           placeholder={t(narrow ? 'search.placeholderShort' : 'search.placeholder')}
           onChange={(e) => handleValueChange(e.target.value)}

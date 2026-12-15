@@ -250,16 +250,45 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
     })
   }, [highlightPoints, i18n])
 
+  // The point to open once the map arrives. Kept by key, not marker: choosing a
+  // point can also change the filter, which rebuilds every marker mid-flight,
+  // and markercluster's own zoomToShowLayer then throws on the discarded one.
+  const pendingFocus = useRef<string | null>(null)
+
   useEffect(() => {
+    const openPending = () => {
+      const cluster = clusterRef.current as (L.MarkerClusterGroup & { _inZoomAnimation?: number }) | null
+      const key = pendingFocus.current
+      const marker = key ? markersById.current.get(key) : undefined
+      if (!cluster || !marker) return
+      // Clusters re-form after every zoom; wait until they have settled.
+      if (cluster._inZoomAnimation) {
+        cluster.once('animationend', openPending)
+        return
+      }
+      pendingFocus.current = null
+      const parent = cluster.getVisibleParent(marker) as L.Marker | L.MarkerCluster | null
+      if (parent && parent !== marker && 'spiderfy' in parent) {
+        // Points in the same building stay grouped even fully zoomed in: fan them out.
+        cluster.once('spiderfied', () => marker.openPopup())
+        parent.spiderfy()
+      } else {
+        marker.openPopup()
+      }
+    }
+
     controllerRef.current = {
       focusPoint: (point) => {
-        const cluster = clusterRef.current
-        const marker = markersById.current.get(point.key)
-        if (cluster && marker) {
-          cluster.zoomToShowLayer(marker, () => marker.openPopup())
-        } else {
-          map.flyTo([point.lat, point.lng], 15)
+        pendingFocus.current = point.key
+        map.closePopup()
+        const zoom = Math.max(map.getZoom(), 17)
+        const here = map.getCenter()
+        if (map.getZoom() >= zoom && here.distanceTo([point.lat, point.lng]) < 5) {
+          openPending()
+          return
         }
+        map.once('moveend', () => setTimeout(openPending, 0))
+        map.flyTo([point.lat, point.lng], zoom, { duration: 1.1 })
       },
       focusHighlighted: (point) => {
         map.flyTo([point.lat, point.lng], 16)
@@ -297,6 +326,35 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
  * the map keeps centering against stale dimensions — pins drift off screen and
  * "center on me" lands in the wrong place.
  */
+function PopupClearance() {
+  const map = useMap()
+  useEffect(() => {
+    // Autopan only knows the map edges. On a phone the search bar, and the
+    // nearest-search banner under it, float over the top of the map, so a popup
+    // can open hidden beneath them. Once autopan settles, nudge it clear.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onOpen = (event: L.PopupEvent) => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const popup = event.popup.getElement()
+        const dock = document.querySelector('.map-search-dock')
+        if (!popup || !dock || !map.hasLayer(event.popup)) return
+        const box = popup.getBoundingClientRect()
+        const chrome = dock.getBoundingClientRect()
+        const overlapsSideways = box.left < chrome.right && box.right > chrome.left
+        const overlap = chrome.bottom + 10 - box.top
+        if (overlapsSideways && overlap > 0) map.panBy([0, -overlap])
+      }, 320)
+    }
+    map.on('popupopen', onOpen)
+    return () => {
+      clearTimeout(timer)
+      map.off('popupopen', onOpen)
+    }
+  }, [map])
+  return null
+}
+
 function ViewportSync() {
   const map = useMap()
 
@@ -497,6 +555,7 @@ export function MapView({
         {...(mapStyle.subdomains ? { subdomains: mapStyle.subdomains } : {})}
       />
       <ViewportSync />
+      <PopupClearance />
       <ZoomTone />
       <ClusterLayer points={points} highlightPoints={highlightPoints} controllerRef={controllerRef} />
       <UserLocationLayer location={userLocation} />

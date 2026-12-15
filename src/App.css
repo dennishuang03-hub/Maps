@@ -51,7 +51,9 @@
 .brand-plate {
   position: relative;
   flex: 0 0 46%;
-  height: 64px;
+  /* Height follows the width, so narrow phones get the same crop of the logo, only smaller */
+  aspect-ratio: 35 / 16;
+  max-height: 64px;
   padding: 0 10px;
   border-radius: 16px;
   overflow: hidden;
@@ -1397,8 +1399,8 @@ select:focus-visible {
 
 @media (max-width: 780px) {
   .map-fabs {
-    bottom: 22px;
-    right: 12px;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    right: calc(12px + env(safe-area-inset-right));
   }
 
   .fab-btn--nearest span {
@@ -2181,11 +2183,6 @@ select:focus-visible {
     padding: 6px 4px;
   }
 
-  .map-style__toggle {
-    width: 42px;
-    height: 42px;
-    font-size: 15px;
-  }
 }
 
 /* ============================================================
@@ -2231,4 +2228,16 @@ select:focus-visible {
   .dp-popup__address {
     font-size: 11.5px;
   }
+}
+
+/* type="search" gives phones a Search key; the box keeps its own clear button and look */
+.top-search__box input[type='search'] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.top-search__box input[type='search']::-webkit-search-cancel-button,
+.top-search__box input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  display: none;
 }
