@@ -11,7 +11,8 @@ import type { MapStyle } from '../lib/mapStyles'
 export interface MapController {
   focusPoint: (point: DropPoint) => void
   focusHighlighted: (point: DropPoint) => void
-  fitPoints: (points: LatLng[]) => void
+  /** `animate: false` jumps straight there, for the opening view. */
+  fitPoints: (points: LatLng[], options?: { animate?: boolean }) => void
   /** Back to the view of every Drop Point — the map's "I'm lost" button. */
   resetView: () => void
 }
@@ -61,10 +62,9 @@ function overviewOptions(): L.FitBoundsOptions {
 }
 
 const MODEL_COLOR_VAR: Record<string, string> = {
-  Franchise: 'var(--franchise)',
-  Agent: 'var(--agent)',
-  'TC Agent': 'var(--tc)',
-  Mitra: 'var(--mitra)',
+  Franchise: 'var(--franchise-solid)',
+  Agent: 'var(--agent-solid)',
+  'TC Agent': 'var(--tc-solid)',
 }
 
 const RANK_RING_VAR = ['var(--gold)', 'var(--silver)', 'var(--bronze)']
@@ -78,7 +78,6 @@ const BUBBLE_COLOR: Record<string, string> = {
   Franchise: '#e11d3c',
   Agent: '#1f3864',
   'TC Agent': '#c98a0c',
-  Mitra: '#0e8f6e',
 }
 
 /** One drop point: a small dot in its model colour. The icon box is larger than the dot so it is easy to tap. */
@@ -174,7 +173,7 @@ function popupHtml(point: DropPoint, { t, label }: I18n): string {
       <div class="dp-popup__row"><span>${t('popup.code')}</span><strong>${escapeHtml(point.id)}</strong></div>
       <div class="dp-popup__row"><span>${t('popup.hub')}</span><strong>${escapeHtml(point.hub)}</strong></div>
       <div class="dp-popup__row"><span>${t('popup.province')}</span><strong>${escapeHtml(point.province)}</strong></div>
-      <div class="dp-popup__address">${escapeHtml(point.address)}</div>
+      <div class="dp-popup__row"><span>${t('popup.address')}</span><div class="dp-popup__address">${escapeHtml(point.address)}</div></div>
       <div class="dp-popup__row"><span>${t('popup.fungsi')}</span><strong>${escapeHtml(label(point.fungsi))}</strong></div>
       <div class="dp-popup__row"><span>${t('popup.hours')}</span><strong>${escapeHtml(label(point.hours))}</strong></div>
       <a class="dp-popup__link" target="_blank" rel="noopener noreferrer" href="${mapsUrl}">${escapeHtml(t('popup.openMaps'))}</a>
@@ -186,9 +185,10 @@ interface ClusterLayerProps {
   points: DropPoint[]
   highlightPoints: DropPoint[]
   controllerRef: React.MutableRefObject<MapController | null>
+  onReady: (controller: MapController) => void
 }
 
-function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerProps) {
+function ClusterLayer({ points, highlightPoints, controllerRef, onReady }: ClusterLayerProps) {
   const map = useMap()
   const i18n = useI18n()
   const clusterRef = useRef<L.MarkerClusterGroup | null>(null)
@@ -298,24 +298,25 @@ function ClusterLayer({ points, highlightPoints, controllerRef }: ClusterLayerPr
           highlightMarkersById.current.get(point.key)?.openPopup()
         })
       },
-      fitPoints: (pts) => {
+      fitPoints: (pts, { animate = true } = {}) => {
         if (pts.length === 0) return
         if (pts.length === 1) {
-          map.flyTo([pts[0].lat, pts[0].lng], 15)
+          map.flyTo([pts[0].lat, pts[0].lng], 15, { animate })
           return
         }
         const bounds = L.latLngBounds(pts.map((p) => [p.lat, p.lng] as [number, number]))
-        map.flyToBounds(bounds, { ...chromePadding(), maxZoom: 16 })
+        map.flyToBounds(bounds, { ...chromePadding(), maxZoom: 16, animate })
       },
       resetView: () => {
         map.closePopup()
         map.flyToBounds(ALL_BOUNDS, overviewOptions())
       },
     }
+    onReady(controllerRef.current)
     return () => {
       controllerRef.current = null
     }
-  }, [map, controllerRef])
+  }, [map, controllerRef, onReady])
 
   return null
 }
@@ -389,10 +390,19 @@ function ZoomTone() {
 
   useEffect(() => {
     const update = () => map.getContainer().classList.toggle('is-close-up', map.getZoom() >= 13)
+    // Leaflet scales drawn lines like an image while zooming, which blows the
+    // connectors up into blobs; CSS hides them until the zoom has finished.
+    const zoomStart = () => map.getContainer().classList.add('is-zooming')
+    const zoomEnd = () => {
+      map.getContainer().classList.remove('is-zooming')
+      update()
+    }
     update()
-    map.on('zoomend', update)
+    map.on('zoomstart', zoomStart)
+    map.on('zoomend', zoomEnd)
     return () => {
-      map.off('zoomend', update)
+      map.off('zoomstart', zoomStart)
+      map.off('zoomend', zoomEnd)
     }
   }, [map])
 
@@ -523,6 +533,8 @@ interface MapViewProps {
   radiusKm: number | null
   mapStyle: MapStyle
   controllerRef: React.MutableRefObject<MapController | null>
+  /** Called once the map can be steered. Must be a stable function. */
+  onReady: (controller: MapController) => void
 }
 
 export function MapView({
@@ -535,6 +547,7 @@ export function MapView({
   radiusKm,
   mapStyle,
   controllerRef,
+  onReady,
 }: MapViewProps) {
   return (
     <MapContainer
@@ -557,7 +570,7 @@ export function MapView({
       <ViewportSync />
       <PopupClearance />
       <ZoomTone />
-      <ClusterLayer points={points} highlightPoints={highlightPoints} controllerRef={controllerRef} />
+      <ClusterLayer points={points} highlightPoints={highlightPoints} controllerRef={controllerRef} onReady={onReady} />
       <UserLocationLayer location={userLocation} />
       <NearestOverlayLayer
         origin={origin}

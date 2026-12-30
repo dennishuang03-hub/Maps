@@ -186,7 +186,7 @@
   outline-offset: 2px;
 }
 
-/* Filters: four fields joined into one control, label sitting inside each */
+/* Filters: two titled groups, each joining its fields into one control */
 .filters {
   padding: 20px 22px 4px;
   border-top: 1px solid var(--line);
@@ -198,6 +198,17 @@
   align-items: center;
   min-height: 26px;
   margin-bottom: 10px;
+}
+
+.filter-section + .filter-section {
+  margin-top: 18px;
+}
+
+.filter-section h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-body);
 }
 
 .filters-group {
@@ -314,6 +325,7 @@
   padding: 6px;
   list-style: none;
   max-height: 300px;
+  scroll-margin: 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--panel);
@@ -383,31 +395,6 @@
 .fs-option__check {
   flex-shrink: 0;
   color: var(--jt-red);
-}
-
-select {
-  width: 100%;
-  height: 40px;
-  padding: 0 34px 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--text);
-  background: var(--panel)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b7280' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    no-repeat right 13px center;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease), background-color 0.15s var(--ease);
-}
-
-select:focus-visible {
-  outline: none;
-  border-color: var(--jt-red);
-  box-shadow: 0 0 0 3px var(--jt-red-light);
 }
 
 .reset-btn {
@@ -599,10 +586,6 @@ select:focus-visible {
 
 .result-dot--tc {
   background: var(--tc);
-}
-
-.result-dot--mitra {
-  background: var(--mitra);
 }
 
 .result-item__body {
@@ -839,8 +822,8 @@ select:focus-visible {
 }
 
 .top-search__icon {
+  display: flex;
   padding-left: 20px;
-  font-size: 16px;
   color: var(--jt-red);
   flex-shrink: 0;
 }
@@ -944,10 +927,11 @@ select:focus-visible {
 }
 
 .top-search__pin {
-  font-size: 15px;
+  display: flex;
+  justify-content: center;
   flex-shrink: 0;
   width: 9px;
-  text-align: center;
+  color: var(--jt-red);
 }
 
 .top-search__item-body {
@@ -1208,19 +1192,15 @@ select:focus-visible {
 }
 
 .nearest-card__badge--franchise {
-  background: var(--franchise);
+  background: var(--franchise-solid);
 }
 
 .nearest-card__badge--agent {
-  background: var(--agent);
+  background: var(--agent-solid);
 }
 
 .nearest-card__badge--tc {
-  background: var(--tc);
-}
-
-.nearest-card__badge--mitra {
-  background: var(--mitra);
+  background: var(--tc-solid);
 }
 
 .nearest-card__distance {
@@ -1285,6 +1265,9 @@ select:focus-visible {
 }
 
 .nearest-card__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   font-weight: 700;
   color: var(--jt-red);
@@ -1299,6 +1282,10 @@ select:focus-visible {
 
   .nearest-modal__header {
     padding: 18px 18px 14px;
+  }
+
+  .nearest-modal__eyebrow {
+    letter-spacing: 0.03em;
   }
 }
 
@@ -1646,6 +1633,29 @@ select:focus-visible {
   .fs-popover {
     animation: none;
   }
+
+  .sidebar-shell {
+    transition: none !important;
+  }
+}
+
+/* Connector lines and the radius circle fade back in once a zoom settles */
+.dp-connector-halo,
+.dp-connector-line,
+.dp-radius-circle {
+  transition: opacity 0.2s var(--ease);
+}
+
+.is-zooming .dp-connector-halo,
+.is-zooming .dp-connector-line,
+.is-zooming .dp-radius-circle {
+  opacity: 0;
+  transition: none;
+}
+
+.icon {
+  display: block;
+  flex-shrink: 0;
 }
 
 /* Popups */
@@ -1696,21 +1706,21 @@ select:focus-visible {
 
 .dp-popup__address {
   font-size: 12px;
+  line-height: 1.45;
   color: var(--text-body);
-  margin-bottom: 6px;
 }
 
 /* Specificity must beat Leaflet's own `.leaflet-popup-content a` color rule */
 .dp-popup .dp-popup__link {
   display: block;
   text-align: center;
-  margin-top: 10px;
-  padding: 8px 0;
+  margin-top: 12px;
+  padding: 10px 0;
   border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
-  background: var(--jt-red);
+  background: var(--franchise-solid);
   color: #fff;
   transition: background 0.15s var(--ease), transform 0.1s var(--ease);
 }
@@ -1722,6 +1732,76 @@ select:focus-visible {
 
 .dp-popup .dp-popup__link:active {
   transform: scale(0.98);
+}
+
+.dp-popup .dp-popup__link:focus-visible,
+.fab-btn:focus-visible,
+.map-style__toggle:focus-visible,
+.map-style__option:focus-visible,
+.menu-btn:focus-visible,
+.radius-chip:focus-visible,
+.discovery-banner__list:focus-visible,
+.discovery-banner__exit:focus-visible,
+.top-search__clear:focus-visible,
+.nearest-card:focus-visible {
+  outline: 2px solid var(--connector);
+  outline-offset: 2px;
+}
+
+.nearest-modal:focus {
+  outline: none;
+}
+
+.nearest-modal__close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  top: 4px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+  font-size: 18px;
+}
+
+/* Location refused or unavailable: says so for a few seconds, then leaves */
+.map-toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 1000;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 150px);
+  padding: 11px 18px;
+  border-radius: var(--radius-md);
+  background: var(--navy-solid);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+  animation: toast-out 0.4s var(--ease) 5s forwards;
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Where the search bar would cover the count chip, the chip sits at the bottom */
+@media (max-width: 1240px) {
+  .map-topbar {
+    top: auto;
+    bottom: 24px;
+    right: auto;
+  }
 }
 
 /* Mobile */
@@ -1742,12 +1822,16 @@ select:focus-visible {
     border-radius: 0 22px 22px 0;
     overflow: hidden;
     transform: translateX(-104%);
-    transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+    /* Hidden once closed, so Tab and screen readers skip it */
+    visibility: hidden;
+    transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.34s;
     box-shadow: 18px 0 48px rgba(16, 24, 40, 0.24);
   }
 
   .sidebar-shell.open {
     transform: none;
+    visibility: visible;
+    transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   .sidebar {
@@ -1881,11 +1965,13 @@ select:focus-visible {
 }
 
 .discovery-banner__pin {
-  font-size: 15px;
+  display: flex;
+  color: var(--jt-red);
   flex-shrink: 0;
 }
 
 .discovery-banner__text {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -2057,6 +2143,7 @@ select:focus-visible {
 .map-style__option {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 9px;
   width: 100%;
   border: none;
@@ -2079,12 +2166,6 @@ select:focus-visible {
 .map-style__option.is-active {
   background: var(--jt-red-light);
   color: var(--jt-red);
-}
-
-.map-style__glyph {
-  font-size: 13px;
-  width: 16px;
-  text-align: center;
 }
 
 /* ============================================================
@@ -2180,9 +2261,41 @@ select:focus-visible {
   .radius-chip {
     flex: 1;
     text-align: center;
-    padding: 6px 4px;
+    padding: 9px 4px;
   }
 
+  /* Thumb-sized targets */
+  .discovery-banner__list {
+    padding: 11px 13px;
+  }
+
+  .discovery-banner__exit,
+  .top-search__clear {
+    width: 36px;
+    height: 36px;
+  }
+
+  .top-search__clear {
+    margin-right: 6px;
+  }
+
+  .nearest-modal__close {
+    width: 40px;
+    height: 40px;
+  }
+
+  .map-style__option {
+    min-height: 44px;
+  }
+
+  .dp-popup .dp-popup__link {
+    padding: 13px 0;
+  }
+
+  .reset-btn {
+    padding: 10px 12px;
+    margin: -6px -12px -6px 0;
+  }
 }
 
 /* ============================================================

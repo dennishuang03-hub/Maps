@@ -21,7 +21,10 @@
   --franchise: #e11d3c;
   --agent: #1f3864;
   --tc: #e8a417;
-  --mitra: #0e8f6e;
+  /* Behind white text (badges, buttons), so these stay dark in both themes. */
+  --franchise-solid: #d81b39;
+  --agent-solid: #1f3864;
+  --tc-solid: #966200;
   --gold: #d4a72c;
   --silver: #9aa3b2;
   --bronze: #c17a45;
@@ -67,7 +70,7 @@
   --franchise: #ff4560;
   --agent: #7ba3f0;
   --tc: #f0b73f;
-  --mitra: #34c79a;
+  --agent-solid: #35589a;
   --connector: #8ab4f8;
   --navy-solid: #202b45;
   --navy-solid-2: #131b2c;
@@ -96,6 +99,13 @@ html,
 body {
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Form controls and Leaflet bring their own fonts otherwise */
+button,
+input,
+.leaflet-container {
+  font-family: inherit;
 }
 
 body {

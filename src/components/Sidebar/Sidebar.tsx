@@ -12,7 +12,6 @@ import { ResultsList } from './ResultsList'
 const MODEL_COLOR: Record<string, string> = {
   Franchise: 'var(--franchise)',
   Agent: 'var(--agent)',
-  Mitra: 'var(--mitra)',
   'TC Agent': 'var(--tc)',
 }
 const modelColor = (model: string) => MODEL_COLOR[model]
@@ -25,6 +24,8 @@ interface SidebarProps {
   onSelectPoint: (point: DropPoint) => void
   /** Called before any filter change so the app can leave nearest-search mode. */
   onFilterInteract: () => void
+  /** Clears every filter and returns the map to the full view. */
+  onReset: () => void
   /** Closes the mobile drawer. */
   onClose?: () => void
 }
@@ -36,6 +37,7 @@ export function Sidebar({
   onToggleTheme,
   onSelectPoint,
   onFilterInteract,
+  onReset,
   onClose,
 }: SidebarProps) {
   const { t, label } = useI18n()
@@ -56,7 +58,6 @@ export function Sidebar({
     fungsis,
     agents,
     filtered,
-    resetFilters,
     hasActiveFilters,
   } = filters
 
@@ -80,55 +81,61 @@ export function Sidebar({
             <button
               type="button"
               className="reset-btn"
-              onClick={() => {
-                onFilterInteract()
-                resetFilters()
-              }}
+              onClick={onReset}
             >
               {t('filter.reset')}
             </button>
           )}
         </div>
-        <div className="filters-group">
-          <FilterSelect
-            label={t('filter.region')}
-            value={region}
-            options={regions}
-            optionLabel={label}
-            allLabel={t('filter.regionAll')}
-            onChange={withExit(setRegion)}
-          />
-          <FilterSelect
-            label={t('filter.province')}
-            value={province}
-            options={provinces}
-            allLabel={t('filter.provinceAll')}
-            onChange={withExit(setProvince)}
-          />
-          <FilterSelect
-            label={t('filter.model')}
-            value={model}
-            options={models}
-            optionLabel={label}
-            optionColor={modelColor}
-            allLabel={t('filter.modelAll')}
-            onChange={withExit(setModel)}
-          />
-          <FilterSelect
-            label={t('filter.fungsi')}
-            value={fungsi}
-            options={fungsis}
-            optionLabel={label}
-            allLabel={t('filter.fungsiAll')}
-            onChange={withExit(setFungsi)}
-          />
-          <FilterSelect
-            label={t('filter.agent')}
-            value={agent}
-            options={agents}
-            allLabel={t('filter.agentAll')}
-            onChange={withExit(setAgent)}
-          />
+        <div className="filter-section" role="group" aria-labelledby="filter-area">
+          <h3 id="filter-area">{t('filter.groupArea')}</h3>
+          <div className="filters-group">
+            <FilterSelect
+              label={t('filter.province')}
+              value={province}
+              options={provinces}
+              allLabel={t('filter.provinceAll')}
+              onChange={withExit(setProvince)}
+            />
+            <FilterSelect
+              label={t('filter.agent')}
+              value={agent}
+              options={agents}
+              allLabel={t('filter.agentAll')}
+              onChange={withExit(setAgent)}
+            />
+            <FilterSelect
+              label={t('filter.region')}
+              value={region}
+              options={regions}
+              optionLabel={label}
+              allLabel={t('filter.regionAll')}
+              onChange={withExit(setRegion)}
+            />
+          </div>
+        </div>
+
+        <div className="filter-section" role="group" aria-labelledby="filter-type">
+          <h3 id="filter-type">{t('filter.groupType')}</h3>
+          <div className="filters-group">
+            <FilterSelect
+              label={t('filter.model')}
+              value={model}
+              options={models}
+              optionLabel={label}
+              optionColor={modelColor}
+              allLabel={t('filter.modelAll')}
+              onChange={withExit(setModel)}
+            />
+            <FilterSelect
+              label={t('filter.fungsi')}
+              value={fungsi}
+              options={fungsis}
+              optionLabel={label}
+              allLabel={t('filter.fungsiAll')}
+              onChange={withExit(setFungsi)}
+            />
+          </div>
         </div>
       </section>
 

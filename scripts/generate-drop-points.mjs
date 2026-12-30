@@ -120,11 +120,16 @@ const CLOSED = new Set(['TUTUP']);
 const MODEL = {
   FRANCHISE: 'Franchise',
   AGENT: 'Agent',
-  MITRA: 'Mitra',
   FRENCHISE: 'Franchise',
   // Some rows carry the agent code in the business model column.
   AGENT01: 'Agent',
   AGENT22: 'Agent',
+};
+
+// Business model of rows whose cell was emptied by accident. Used only while the
+// cell is blank, so filling it in the workbook takes over again.
+const LOST_MODELS = {
+  ASH06A: 'FRANCHISE',
 };
 
 // Rows whose Google link is wrong or disputed: the workbook coordinate is used
@@ -147,7 +152,27 @@ const USE_EXCEL_COORDINATE = new Set([
   'BTJ02 https://maps.app.goo.gl/3DVcBucUGbZvQ6eR6',
   'BTJ02 https://maps.app.goo.gl/hf2qE3nrCaNvVkB48',
   'BRW01A https://maps.app.goo.gl/ytquTH3fta8FySCA9?g_st=aw',
+  'MUG16 https://maps.app.goo.gl/NDwyMxhVPPAnpEpv6', // opens KRW18 Tempuran in Karawang, not Magelang
+  "BTH05 https://www.google.com/maps/place/1%C2%B001'02.2%22N+103%C2%B022'46.7%22E/@1.0172645,103.3770488,755m/data=!3m2!1e3!4b1!4m4!3m3!8m2!3d1.0172645!4d103.3796237?hl=en&entry=ttu&g_ep=EgoyMDI2MTIwNy4wIKXMDSoASAFQAw%3D%3D", // opens Karimun, not Tiban in Batam
+  'TJG01 https://maps.app.goo.gl/JyyGGWYrzgc1ViCX9', // 54 km from Mabu'un, Tabalong
+  'MJA20B https://maps.app.goo.gl/ws2DUNyNXQmehKoc7', // 32 km from Cikijing
+  'TBL14A https://maps.app.goo.gl/XJ1FnZf5ZUJoRT8k6', // opens Kuala Enok; the links of TBL14A and TBL16 are swapped
+  'TBL16 https://maps.app.goo.gl/dfM25zCo4Cdr2tZz8', // opens Pulau Kijang
+  'PDG12 https://maps.app.goo.gl/PEUovJtsWSGoz2Lx9', // opens DP Bungus
+  'IDM28B https://maps.app.goo.gl/s7u32wt5KyzBFWNP9', // 7 km from Puntang, Losarang
 ]);
+
+// Workbook coordinates that are broken in a way no rule can repair safely, checked
+// by hand against the address. Each applies only while the workbook still holds
+// the broken value, so correcting the cell takes over again.
+const FIXED_COORDINATES = {
+  // Latitude lost its minus sign, and 1.249 north is also land in the same province.
+  PNJ01: { broken: '1.249153,116.774359', lat: -1.249153, lng: 116.774359 },
+  // The same: 2.169 north lies in Kalimantan Utara, which this agent also serves.
+  TJG01: { broken: '2.1686829,115.420201627', lat: -2.1686829, lng: 115.420201627 },
+  // Longitude 109.67 was cut to "1.096". Only used to place the link's Plus Code.
+  KBM02A: { broken: '-7.5859619,1.096', lat: -7.5859619, lng: 109.67 },
+};
 
 // Links that were lost when the workbook was re-saved: the cell now holds only
 // the page title. Used while the cell has no link of its own.
@@ -168,6 +193,26 @@ function distanceKm(a, b) {
     Math.sin(toRad(b.lat - a.lat) / 2) ** 2 +
     Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(toRad(b.lng - a.lng) / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+const MIRROR_TOLERANCE_KM = 0.5;
+
+/**
+ * Coordinate of a link's pin. A Plus Code is placed using the row's own coordinate;
+ * when that latitude lost its minus sign, the code lands on the wrong side of the
+ * equator. The southern reading replaces it only when it matches the workbook almost
+ * exactly and lies where the agent works.
+ */
+function locatePin(pin, near, agent) {
+  const asWritten = locate(pin, near);
+  if (!pin?.plusCode) return asWritten;
+  const south = { lat: -near.lat, lng: near.lng };
+  const mirrored = locate(pin, south);
+  const lostMinus =
+    distanceKm(asWritten, near) > MIRROR_TOLERANCE_KM &&
+    distanceKm(mirrored, south) <= MIRROR_TOLERANCE_KM &&
+    AGENTS[agent].provinces.includes(provinceAt(mirrored));
+  return lostMinus ? mirrored : asWritten;
 }
 
 /** Plain value of a cell, whether it is typed in, a formula or rich text. */
@@ -239,6 +284,8 @@ function excelCoordinate(row, rowNumber, id, agent) {
   const lat = parseFloat(cellValue(row.getCell(COL.latitude)));
   const lng = parseFloat(cellValue(row.getCell(COL.longitude)));
   if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+  const fixedByHand = FIXED_COORDINATES[id];
+  if (fixedByHand?.broken === `${lat},${lng}`) return { lat: fixedByHand.lat, lng: fixedByHand.lng };
   // A repaired coordinate must land where the agent works, or it is only a guess.
   const plausible = (point) => AGENTS[agent].provinces.includes(provinceAt(point));
   // A latitude that lost its minus sign puts a southern point north of the equator.
@@ -340,7 +387,7 @@ async function main() {
   let wrongSharedLinks = 0;
   const points = [];
   for (const { row, rowNumber, id, agent, excel, link } of rows) {
-    let pin = followsGoogle({ id, link }) ? locate(pins[link], excel ?? agentCentre[agent]) : null;
+    let pin = followsGoogle({ id, link }) ? locatePin(pins[link], excel ?? agentCentre[agent], agent) : null;
     // (A workbook latitude missing its minus sign still counts as agreeing.)
     const agrees = (p) =>
       distanceKm(p, excel) <= SHARED_LINK_TOLERANCE_KM ||
@@ -369,7 +416,7 @@ async function main() {
       name,
       hub: AGENTS[agent].hub,
       province: provinceFor(agent, position, address),
-      model: lookup(MODEL, cellText(row.getCell(COL.modelBisnis)).toUpperCase(), 'model', rowNumber),
+      model: lookup(MODEL, (cellText(row.getCell(COL.modelBisnis)) || LOST_MODELS[id] || '').toUpperCase(), 'model', rowNumber),
       fungsi: lookup(FUNGSI, cellText(row.getCell(COL.fungsiDp)), 'fungsi', rowNumber),
       agent,
       address,

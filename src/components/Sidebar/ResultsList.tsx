@@ -9,7 +9,6 @@ const PAGE_SIZE = 50
 const MODEL_DOT: Record<string, string> = {
   Franchise: 'franchise',
   Agent: 'agent',
-  Mitra: 'mitra',
 }
 
 interface ResultsListProps {
@@ -66,7 +65,7 @@ export function ResultsList({ points, userLocation, onSelect }: ResultsListProps
                 </span>
                 {userLocation && (
                   <span className="result-item__distance">
-                    {formatDistance(haversineDistanceKm(userLocation, point))}
+                    {formatDistance(haversineDistanceKm(userLocation, point), num)}
                   </span>
                 )}
               </button>

@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n, type MessageKey } from '../../i18n/i18n'
+import { CheckIcon, LayersIcon } from '../icons'
 import { MAP_STYLES } from '../../lib/mapStyles'
-
-const STYLE_GLYPH: Record<string, string> = {
-  streets: '🗺',
-  light: '▤',
-  standard: '🌐',
-}
 
 interface MapStyleSwitcherProps {
   value: string
@@ -22,8 +17,15 @@ export function MapStyleSwitcher({ value, onChange }: MapStyleSwitcherProps) {
     function handleClickOutside(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false)
+    }
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKey)
+    }
   }, [])
 
   return (
@@ -36,7 +38,7 @@ export function MapStyleSwitcher({ value, onChange }: MapStyleSwitcherProps) {
         aria-label={t('style.menu')}
         title={t('style.menu')}
       >
-        <span aria-hidden="true">▦</span>
+        <LayersIcon size={20} />
       </button>
 
       {open && (
@@ -53,10 +55,8 @@ export function MapStyleSwitcher({ value, onChange }: MapStyleSwitcherProps) {
                 setOpen(false)
               }}
             >
-              <span className="map-style__glyph" aria-hidden="true">
-                {STYLE_GLYPH[style.id] ?? '▦'}
-              </span>
               {t(`style.${style.id}` as MessageKey)}
+              {value === style.id && <CheckIcon size={15} />}
             </button>
           ))}
         </div>

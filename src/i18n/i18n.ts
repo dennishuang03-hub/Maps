@@ -22,11 +22,13 @@ const MESSAGES = {
   'lang.group': { id: 'Bahasa tampilan', zh: '显示语言' },
 
   'filter.heading': { id: 'Filter', zh: '筛选' },
+  'filter.groupArea': { id: 'Lokasi', zh: '地区' },
+  'filter.groupType': { id: 'Jenis Drop Point', zh: '网点类型' },
   'filter.reset': { id: 'Reset', zh: '重置' },
   'filter.region': { id: 'Wilayah', zh: '区域' },
   'filter.regionAll': { id: 'Semua wilayah', zh: '所有区域' },
   'filter.province': { id: 'Provinsi', zh: '省份' },
-  'filter.provinceAll': { id: 'Semua provinsi', zh: '所有省' },
+  'filter.provinceAll': { id: 'Semua provinsi', zh: '所有省份' },
   'filter.model': { id: 'Model bisnis', zh: '加盟/直营' },
   'filter.modelAll': { id: 'Semua model', zh: '所有类型' },
   'filter.fungsi': { id: 'Fungsi DP', zh: '网点功能' },
@@ -49,7 +51,7 @@ const MESSAGES = {
   'results.empty': { id: 'Tidak ada Drop Point yang cocok dengan filter ini.', zh: '没有符合筛选条件的网点。' },
 
   'app.chip': { id: 'Nasional · {n} titik', zh: '全国 · {n} 个网点' },
-  'app.chipRegion': { id: '{region} · {n} titik', zh: '{region} · {n} 个网点' },
+  'app.chipScope': { id: '{scope} · {n} titik', zh: '{scope} · {n} 个网点' },
   'app.menu': { id: 'Buka daftar Drop Point', zh: '打开网点列表' },
   'app.closeMenu': { id: 'Tutup panel', zh: '关闭面板' },
   'app.recenter': { id: 'Kembali ke tampilan semua titik', zh: '显示所有网点' },
@@ -70,9 +72,10 @@ const MESSAGES = {
   'popup.code': { id: 'Kode', zh: '网点编号' },
   'popup.hub': { id: 'Hub', zh: '区域' },
   'popup.province': { id: 'Provinsi', zh: '省份' },
+  'popup.address': { id: 'Alamat', zh: '地址' },
   'popup.fungsi': { id: 'Fungsi', zh: '网点功能' },
   'popup.hours': { id: 'Jam', zh: '营业时间' },
-  'popup.openMaps': { id: 'Buka di Google Maps', zh: '在 Google 地图中打开' },
+  'popup.openMaps': { id: 'Buka di Google Maps', zh: '在谷歌地图中打开' },
   'map.you': { id: 'Lokasi Anda', zh: '您的位置' },
 
   'search.placeholder': {
@@ -119,7 +122,6 @@ const VALUE_LABELS: Record<string, Record<Lang, string>> = {
   Franchise: { id: 'Franchise', zh: '加盟' },
   Agent: { id: 'Agent', zh: '直营' },
   'TC Agent': { id: 'TC Agent', zh: 'TC 直营' },
-  Mitra: { id: 'Mitra', zh: '合作伙伴' },
   'Pickup Delivery': { id: 'Pickup Delivery', zh: '揽件 + 派件' },
   Pickup: { id: 'Pickup', zh: '揽件' },
   Delivery: { id: 'Delivery', zh: '派件' },

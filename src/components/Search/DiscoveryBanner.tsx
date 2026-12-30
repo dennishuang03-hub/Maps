@@ -1,4 +1,5 @@
 import { useI18n } from '../../i18n/i18n'
+import { CloseIcon, PinIcon } from '../icons'
 
 const RADIUS_OPTIONS = [1, 3, 5, 10] as const
 
@@ -26,8 +27,8 @@ export function DiscoveryBanner({
   return (
     <div className="discovery-banner">
       <div className="discovery-banner__main">
-        <span className="discovery-banner__pin" aria-hidden="true">
-          &#128205;
+        <span className="discovery-banner__pin">
+          <PinIcon />
         </span>
         <div className="discovery-banner__text">
           <span className="discovery-banner__label">{label}</span>
@@ -47,7 +48,7 @@ export function DiscoveryBanner({
           aria-label={t('banner.exit')}
           title={t('banner.exit')}
         >
-          &#10005;
+          <CloseIcon size={14} />
         </button>
       </div>
 
@@ -56,6 +57,7 @@ export function DiscoveryBanner({
           <button
             type="button"
             className={`radius-chip ${radiusKm === null ? 'is-active' : ''}`}
+            aria-pressed={radiusKm === null}
             onClick={() => onChangeRadius(null)}
           >
             {t('banner.nearest3')}
@@ -65,6 +67,7 @@ export function DiscoveryBanner({
               key={km}
               type="button"
               className={`radius-chip ${radiusKm === km ? 'is-active' : ''}`}
+              aria-pressed={radiusKm === km}
               onClick={() => onChangeRadius(km)}
             >
               {t('banner.km', { km })}

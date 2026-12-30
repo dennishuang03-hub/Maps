@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { searchPlaces, type GeocodeResult } from '../../lib/geocode'
 import { searchDropPoints } from '../../lib/search'
 import { useI18n } from '../../i18n/i18n'
+import { CloseIcon, PinIcon, SearchIcon } from '../icons'
 import type { DropPoint } from '../../types/dropPoint'
 
 // Phones only have room for the short prompt; the long one gets cut mid-word.
@@ -21,7 +22,6 @@ const MODEL_DOT_CLASS: Record<string, string> = {
   Franchise: 'result-dot--franchise',
   Agent: 'result-dot--agent',
   'TC Agent': 'result-dot--tc',
-  Mitra: 'result-dot--mitra',
 }
 
 interface TopSearchBarProps {
@@ -193,8 +193,8 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
   return (
     <div className="top-search" ref={containerRef}>
       <div className="top-search__box">
-        <span className="top-search__icon" aria-hidden="true">
-          &#128269;
+        <span className="top-search__icon">
+          <SearchIcon />
         </span>
         <input
           ref={inputRef}
@@ -224,7 +224,7 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
               onClear()
             }}
           >
-            &#10005;
+            <CloseIcon size={14} />
           </button>
         )}
       </div>
@@ -270,8 +270,8 @@ export function TopSearchBar({ value, onChange, allPoints, onSelectPoint, onSele
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => selectItem({ kind: 'place', key: place.id, place })}
                   >
-                    <span className="top-search__pin" aria-hidden="true">
-                      &#128205;
+                    <span className="top-search__pin">
+                      <PinIcon size={16} />
                     </span>
                     <span className="top-search__item-body">
                       <span className="top-search__item-title">

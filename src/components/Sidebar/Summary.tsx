@@ -4,7 +4,6 @@ import type { DropPoint } from '../../types/dropPoint'
 const MODELS: { model: string; color: string }[] = [
   { model: 'Franchise', color: 'var(--franchise)' },
   { model: 'Agent', color: 'var(--agent)' },
-  { model: 'Mitra', color: 'var(--mitra)' },
   { model: 'TC Agent', color: 'var(--tc)' },
 ]
 

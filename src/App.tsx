@@ -4,6 +4,7 @@ import { Sidebar } from './components/Sidebar/Sidebar'
 import { TopSearchBar } from './components/Search/TopSearchBar'
 import { DiscoveryBanner } from './components/Search/DiscoveryBanner'
 import { ResultsModal, type NearestResult } from './components/Search/ResultsModal'
+import { PinIcon } from './components/icons'
 import { MapStyleSwitcher } from './components/Map/MapStyleSwitcher'
 import { dropPoints } from './data/dropPoints'
 import { useDropPointFilters } from './hooks/useDropPointFilters'
@@ -51,15 +52,6 @@ function LocateIcon() {
   )
 }
 
-function NearestIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M3 11l8-8 10 10-8 8L3 11z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" fill="none" />
-      <path d="M12 8.5v4l3 1.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 function RecenterIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -87,6 +79,15 @@ function initialMapStyle(fromUrl: string): string {
   const stored = localStorage.getItem(MAP_STYLE_KEY)
   if (stored) return resolveMapStyle(stored).id
   return DEFAULT_STYLE
+}
+
+function pointsInArea(province: string, agent: string, region: string): DropPoint[] {
+  return dropPoints.filter(
+    (d) =>
+      (!province || d.province === province) &&
+      (!agent || d.agent === agent) &&
+      (!region || regionHasAgent(region, d.agent)),
+  )
 }
 
 function App() {
@@ -208,16 +209,25 @@ function App() {
     lang,
   ])
 
-  // Choosing a region frames it on the map; clearing it goes back to the whole country.
-  const lastRegion = useRef(filters.region)
+  // Choosing a province, agent or region frames it on the map; clearing them all goes
+  // back to the whole country.
+  const { region, province, agent } = filters
+  const lastArea = useRef(`${province}|${agent}|${region}`)
   useEffect(() => {
-    if (lastRegion.current === filters.region) return
-    lastRegion.current = filters.region
-    if (filters.region) {
-      const region = filters.region
-      controllerRef.current?.fitPoints(dropPoints.filter((d) => regionHasAgent(region, d.agent)))
-    } else controllerRef.current?.resetView()
-  }, [filters.region])
+    const area = `${province}|${agent}|${region}`
+    if (lastArea.current === area) return
+    lastArea.current = area
+    if (province || agent || region) controllerRef.current?.fitPoints(pointsInArea(province, agent, region))
+    else controllerRef.current?.resetView()
+  }, [province, agent, region])
+
+  // A shared link opens on what it describes, not on the whole country. Built once,
+  // from the state the link produced.
+  const [frameInitialView] = useState(() => (controller: MapController) => {
+    if (selectedResult) controller.focusHighlighted(selectedResult.point)
+    else if (discovery) controller.fitPoints([discovery.origin, ...discoveryResults.map((r) => r.point)], { animate: false })
+    else if (province || agent || region) controller.fitPoints(pointsInArea(province, agent, region), { animate: false })
+  })
 
   const requestLocation = useCallback((onSuccess: (loc: LatLng) => void) => {
     if (!('geolocation' in navigator)) {
@@ -264,7 +274,8 @@ function App() {
   useEffect(() => {
     if (!sidebarOpen) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSidebarOpen(false)
+      // An open dropdown uses Escape to close itself first.
+      if (event.key === 'Escape' && !event.defaultPrevented) setSidebarOpen(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -290,6 +301,13 @@ function App() {
     setDiscovery(null)
     setModalOpen(false)
   }, [])
+
+  const { resetFilters } = filters
+  const handleReset = () => {
+    exitDiscovery()
+    resetFilters()
+    controllerRef.current?.resetView()
+  }
 
   const handleSelectPoint = useCallback((point: DropPoint) => {
     controllerRef.current?.focusPoint(point)
@@ -371,6 +389,8 @@ function App() {
     [filters.filtered.length, num],
   )
 
+  const areaLabel = [province || region, agent].filter(Boolean).join(' · ')
+
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
   }, [])
@@ -389,6 +409,7 @@ function App() {
           onToggleTheme={toggleTheme}
           onSelectPoint={handleSelectPoint}
           onFilterInteract={exitDiscovery}
+          onReset={handleReset}
           onClose={closeSidebar}
         />
       </div>
@@ -411,8 +432,8 @@ function App() {
       <div className="map-wrap">
         <div className="map-topbar">
           <div className="updated-chip">
-            {filters.region
-              ? t('app.chipRegion', { region: filters.region, n: resultCountLabel })
+            {areaLabel
+              ? t('app.chipScope', { scope: areaLabel, n: resultCountLabel })
               : t('app.chip', { n: resultCountLabel })}
           </div>
         </div>
@@ -439,6 +460,13 @@ function App() {
           )}
         </div>
 
+        {/* Remounts on every failed attempt, so the message shows again each time */}
+        {locateStatus === 'denied' && (
+          <div className="map-toast" role="alert">
+            {t('locate.denied')}
+          </div>
+        )}
+
         <div className="map-fabs">
           <MapStyleSwitcher value={mapStyleId} onChange={setMapStyleId} />
           <button
@@ -447,8 +475,9 @@ function App() {
             onClick={handleFindNearest}
             disabled={locateStatus === 'locating'}
             title={t('app.nearestTitle')}
+            aria-label={t('app.nearestTitle')}
           >
-            <NearestIcon />
+            <PinIcon size={20} />
             <span>{t('app.nearest')}</span>
           </button>
           <button
@@ -482,6 +511,7 @@ function App() {
           radiusKm={circleRadiusKm}
           mapStyle={mapStyle}
           controllerRef={controllerRef}
+          onReady={frameInitialView}
         />
       </div>
 

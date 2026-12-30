@@ -14,6 +14,11 @@ export interface InitialFilters {
   agent?: string
 }
 
+/** A value from a shared link, dropped when the data no longer has it (e.g. a retired business model). */
+function known(field: 'province' | 'model' | 'fungsi' | 'agent', value = ''): string {
+  return dropPoints.some((d) => d[field] === value) ? value : ''
+}
+
 /** AGENT01, AGENT02, … — sorted by their numeric suffix, not lexically. */
 function agentOrder(value: string): number {
   const digits = value.replace(/\D/g, '')
@@ -23,12 +28,13 @@ function agentOrder(value: string): number {
 export function useDropPointFilters(userLocation: LatLng | null, initial: InitialFilters = {}) {
   const [search, setSearch] = useState(initial.search ?? '')
   const [region, setRegionState] = useState(initial.region && REGIONS[initial.region] ? initial.region : '')
-  const [province, setProvince] = useState(initial.province ?? '')
-  const [model, setModel] = useState(initial.model ?? '')
-  const [fungsi, setFungsi] = useState(initial.fungsi ?? '')
-  const [agent, setAgent] = useState(initial.agent ?? '')
+  const [province, setProvinceState] = useState(() => known('province', initial.province))
+  const [model, setModel] = useState(() => known('model', initial.model))
+  const [fungsi, setFungsi] = useState(() => known('fungsi', initial.fungsi))
+  const [agent, setAgent] = useState(() => known('agent', initial.agent))
 
-  // Inside a region, the province and agent lists only offer what that region has.
+  // Inside a region, the province and agent lists only offer what that region has;
+  // inside a province, the agent list only offers the agents working there.
   const provinces = useMemo(
     () =>
       [...new Set(dropPoints.filter((d) => !region || regionHasAgent(region, d.agent)).map((d) => d.province))].sort(),
@@ -38,10 +44,10 @@ export function useDropPointFilters(userLocation: LatLng | null, initial: Initia
   const fungsis = useMemo(() => [...new Set(dropPoints.map((d) => d.fungsi))].sort(), [])
   const agents = useMemo(
     () =>
-      [...new Set(dropPoints.map((d) => d.agent))]
+      [...new Set(dropPoints.filter((d) => !province || d.province === province).map((d) => d.agent))]
         .filter((a) => a && (!region || regionHasAgent(region, a)))
         .sort((a, b) => agentOrder(a) - agentOrder(b)),
-    [region],
+    [region, province],
   )
 
   // Choosing a region drops a province or agent that lies outside it, so the
@@ -50,8 +56,17 @@ export function useDropPointFilters(userLocation: LatLng | null, initial: Initia
     setRegionState(next)
     if (!next) return
     const inside = dropPoints.filter((d) => regionHasAgent(next, d.agent))
-    if (province && !inside.some((d) => d.province === province)) setProvince('')
+    if (province && !inside.some((d) => d.province === province)) setProvinceState('')
     if (agent && !regionHasAgent(next, agent)) setAgent('')
+  }
+
+  // The same for a province: an agent or region that does not reach it is dropped.
+  const setProvince = (next: string) => {
+    setProvinceState(next)
+    if (!next) return
+    const inside = dropPoints.filter((d) => d.province === next)
+    if (agent && !inside.some((d) => d.agent === agent)) setAgent('')
+    if (region && !inside.some((d) => regionHasAgent(region, d.agent))) setRegionState('')
   }
 
   const filtered = useMemo(() => {
@@ -75,7 +90,7 @@ export function useDropPointFilters(userLocation: LatLng | null, initial: Initia
   const resetFilters = () => {
     setSearch('')
     setRegionState('')
-    setProvince('')
+    setProvinceState('')
     setModel('')
     setFungsi('')
     setAgent('')

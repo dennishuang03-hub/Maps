@@ -45,7 +45,7 @@ export function Brand({ theme, onToggleTheme, onClose }: BrandProps) {
     <header className="brand">
       <div className="brand-head">
         <div className="brand-plate">
-          <img className="brand-logo" src={logo} alt={t('brand.logo')} />
+          <img className="brand-logo" src={logo} alt={t('brand.logo')} decoding="sync" fetchPriority="high" />
         </div>
         <div className="brand-copy">
           <h1 className="brand-title">{t('brand.title')}</h1>

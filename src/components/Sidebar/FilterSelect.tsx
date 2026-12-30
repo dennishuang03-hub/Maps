@@ -59,6 +59,11 @@ export function FilterSelect({
     listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [open, active])
 
+  // A list opened near the bottom of the panel scrolls the panel until it fits.
+  useEffect(() => {
+    if (open) listRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [open])
+
   const openList = () => {
     setActive(selectedIndex)
     setOpen(true)

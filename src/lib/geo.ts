@@ -19,9 +19,10 @@ export function haversineDistanceKm(a: LatLng, b: LatLng): number {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h))
 }
 
-export function formatDistance(km: number): string {
+/** `num` formats for the display language: "1,7 km" in Indonesian, "1.7 km" in Chinese. */
+export function formatDistance(km: number, num: (value: number) => string): string {
   if (km < 1) return `${Math.round(km * 1000)} m`
-  return `${km.toFixed(1)} km`
+  return `${num(Math.round(km * 10) / 10)} km`
 }
 
 export function nearestPoints<T extends LatLng>(origin: LatLng, points: T[], count: number): T[] {
